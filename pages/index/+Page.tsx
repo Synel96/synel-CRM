@@ -1,4 +1,15 @@
 import { Fragment, type ReactNode } from "react";
+import {
+  AlarmClockIcon,
+  BriefcaseIcon,
+  CalendarDaysIcon,
+  ScaleIcon,
+  TrendingUpIcon,
+  TrophyIcon,
+  UsersIcon,
+  UsersRoundIcon,
+  type LucideIcon,
+} from "lucide-react";
 import crmConfig from "@/crm.config";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -22,7 +33,7 @@ import { useCrm } from "@/src/crm/store";
 function SectionTitle({ children, className }: { children: string; className?: string }) {
   return (
     <h2
-      className={`text-muted-foreground border-b pb-1.5 text-xs font-semibold tracking-wider uppercase ${className ?? ""}`}
+      className={`text-muted-foreground/80 text-[11px] font-semibold tracking-[0.08em] uppercase ${className ?? ""}`}
     >
       {children}
     </h2>
@@ -61,6 +72,17 @@ function kpiLabel(id: KpiId): string {
 
 const MONEY_KPIS: KpiId[] = ["pipelineValue", "weightedValue", "wonThisMonth"];
 
+const KPI_ICONS: Record<KpiId, LucideIcon> = {
+  contacts: UsersIcon,
+  openDeals: BriefcaseIcon,
+  pipelineValue: TrendingUpIcon,
+  weightedValue: ScaleIcon,
+  wonThisMonth: TrophyIcon,
+  overdueTasks: AlarmClockIcon,
+  upcomingDeals: CalendarDaysIcon,
+  upcomingSum: UsersRoundIcon,
+};
+
 export default function Page() {
   const { data } = useCrm();
   const settings = dashboardSettings(crmConfig);
@@ -77,6 +99,16 @@ export default function Page() {
           key={id}
           label={kpiLabel(id)}
           value={MONEY_KPIS.includes(id) ? formatMoney(values[id]) : String(values[id])}
+          icon={KPI_ICONS[id]}
+          tone={
+            id === "overdueTasks"
+              ? values[id] > 0
+                ? "danger"
+                : "muted"
+              : id === "wonThisMonth"
+                ? "success"
+                : "accent"
+          }
         />
       ))}
     </KpiGrid>
@@ -164,10 +196,10 @@ function PipelineCard({ className, title }: { className?: string; title: string 
             className="grid grid-cols-[7rem_1fr] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[11rem_1fr_10rem]"
           >
             <span className="truncate">{stage.label}</span>
-            <span className="bg-muted h-2.5 overflow-hidden rounded-full">
+            <span className="bg-muted h-2 overflow-hidden rounded-full">
               <span
                 className={cn(
-                  "block h-full rounded-full",
+                  "block h-full rounded-full transition-[width] duration-500",
                   stage.kind === "lost"
                     ? "bg-muted-foreground/40"
                     : stage.kind === "won"

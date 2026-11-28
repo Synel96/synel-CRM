@@ -41,7 +41,7 @@ export function SearchSheet({ target, onClose }: Props) {
   return (
     <Sheet open={target !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-xl data-[side=right]:sm:max-w-xl">
-        <SheetHeader className="pb-0">
+        <SheetHeader>
           <SheetTitle>
             {contact
               ? `${rt("nav.searches")}: ${contactName(contact, crmConfig.locale)}`

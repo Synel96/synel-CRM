@@ -79,14 +79,27 @@ export default function Page() {
                 if (deal && deal.stageId !== stage.id) store.moveDeal(id, stage.id);
               }}
               className={cn(
-                "bg-muted/40 flex w-72 shrink-0 snap-start flex-col gap-2 rounded-xl border p-2 transition-colors",
+                "bg-muted/60 flex w-72 shrink-0 snap-start flex-col gap-2 rounded-2xl border p-2 transition-colors dark:bg-white/3",
                 dragOver === stage.id && "border-(--crm-accent) bg-(--crm-accent)/8"
               )}
             >
-              <header className="flex items-baseline justify-between gap-2 px-1 pt-1">
-                <h2 className="truncate text-sm font-semibold">
-                  {stage.label}{" "}
-                  <span className="text-muted-foreground font-normal">({items.length})</span>
+              <header className="flex items-center justify-between gap-2 px-1.5 pt-1 pb-0.5">
+                <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "size-2 shrink-0 rounded-full",
+                      stage.kind === "won"
+                        ? "bg-emerald-500"
+                        : stage.kind === "lost"
+                          ? "bg-muted-foreground/50"
+                          : "bg-(--crm-accent)"
+                    )}
+                  />
+                  <span className="truncate">{stage.label}</span>
+                  <span className="bg-background text-muted-foreground rounded-md border px-1.5 text-[11px] font-medium tabular-nums">
+                    {items.length}
+                  </span>
                 </h2>
                 <span className="text-muted-foreground text-xs tabular-nums">
                   {formatMoney(total)}
@@ -146,7 +159,7 @@ function DealCard({
         e.dataTransfer.setData("text/plain", deal.id);
         e.dataTransfer.effectAllowed = "move";
       }}
-      className="bg-card cursor-grab rounded-lg border p-3 shadow-xs active:cursor-grabbing"
+      className="bg-card cursor-grab rounded-xl border p-3 shadow-(--shadow-card) transition-shadow hover:shadow-(--shadow-raised) active:cursor-grabbing"
     >
       <button
         type="button"

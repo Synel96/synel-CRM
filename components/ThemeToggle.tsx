@@ -19,7 +19,7 @@ export function ThemeToggle() {
         size="icon"
         aria-label="Toggle theme"
         disabled
-        className="text-(--brand-on-surface) hover:bg-white/10 hover:text-(--brand-on-surface)"
+        className="text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/8"
       >
         <SunIcon className="size-5" />
       </Button>
@@ -42,7 +42,7 @@ export function ThemeToggle() {
       size="icon"
       aria-label="Toggle theme"
       onClick={toggle}
-      className="text-(--brand-on-surface) hover:bg-white/10 hover:text-(--brand-on-surface)"
+      className="text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/8"
     >
       {theme === "dark" ? <SunIcon className="size-5" /> : <MoonIcon className="size-5" />}
     </Button>

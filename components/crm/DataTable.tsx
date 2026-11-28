@@ -32,16 +32,16 @@ export function DataTable<T extends { id: string }>({
     return <EmptyState>{filtered ? t("common.noResults") : t("common.empty")}</EmptyState>;
   }
   return (
-    <div className="overflow-x-auto rounded-xl border">
+    <div className="bg-card overflow-x-auto rounded-2xl border shadow-(--shadow-card)">
       <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-muted-foreground text-left text-xs">
+        <thead className="text-muted-foreground border-b text-left text-[11px] tracking-wider uppercase">
           <tr>
             {columns.map((c) => (
               <th
                 key={c.key}
                 scope="col"
                 className={cn(
-                  "px-3 py-2 font-medium whitespace-nowrap",
+                  "px-4 py-3 font-semibold whitespace-nowrap",
                   c.hideOnMobile && "hidden md:table-cell",
                   c.className
                 )}
@@ -53,12 +53,12 @@ export function DataTable<T extends { id: string }>({
         </thead>
         <tbody className="divide-y">
           {rows.map((row) => (
-            <tr key={row.id} className="hover:bg-muted/40 transition-colors">
+            <tr key={row.id} className="hover:bg-muted/50 transition-colors">
               {columns.map((c, i) => (
                 <td
                   key={c.key}
                   className={cn(
-                    "px-3 py-2.5 align-middle",
+                    "px-4 py-3 align-middle",
                     c.hideOnMobile && "hidden md:table-cell",
                     c.className
                   )}
@@ -67,7 +67,7 @@ export function DataTable<T extends { id: string }>({
                     <button
                       type="button"
                       onClick={() => onOpen(row)}
-                      className="text-left font-medium hover:text-(--crm-accent) hover:underline"
+                      className="text-foreground text-left font-medium underline-offset-4 hover:text-(--crm-accent) hover:underline"
                       aria-label={`${t("common.edit")}: ${rowLabel(row)}`}
                     >
                       {c.cell(row)}

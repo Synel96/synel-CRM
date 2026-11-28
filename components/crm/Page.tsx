@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, type ComponentType, type ReactNode } from "react";
 import crmConfig from "@/crm.config";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -22,9 +22,9 @@ export function CrmPage({ title, actions, enabled = true, children }: Props) {
   }, [title]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 md:gap-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">{title}</h1>
         {enabled && status === "ready" && actions && (
           <div className="flex flex-wrap items-center gap-2">{actions}</div>
         )}
@@ -42,7 +42,7 @@ export function CrmPage({ title, actions, enabled = true, children }: Props) {
 
 export function EmptyState({ children }: { children?: ReactNode }) {
   return (
-    <div className="text-muted-foreground rounded-xl border border-dashed p-10 text-center text-sm">
+    <div className="text-muted-foreground bg-card/50 rounded-2xl border border-dashed p-10 text-center text-sm">
       {children ?? t("common.empty")}
     </div>
   );
@@ -60,8 +60,8 @@ export function KpiGrid({ count, children }: { count: number; children: ReactNod
       style={{ ["--kpi-cols" as string]: cols }}
       className={
         cols <= 4
-          ? "grid grid-cols-2 gap-3 lg:grid-cols-[repeat(var(--kpi-cols),minmax(0,1fr))]"
-          : "grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-[repeat(var(--kpi-cols),minmax(0,1fr))]"
+          ? "grid grid-cols-2 gap-3 lg:grid-cols-[repeat(var(--kpi-cols),minmax(0,1fr))] [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1"
+          : "grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-[repeat(var(--kpi-cols),minmax(0,1fr))] max-md:[&>*:last-child:nth-child(odd)]:col-span-2"
       }
     >
       {children}
@@ -73,22 +73,47 @@ export function KpiGrid({ count, children }: { count: number; children: ReactNod
 export function KpiCard({
   label,
   value,
+  icon: Icon,
+  tone = "accent",
   className,
 }: {
   label: string;
   value: string;
+  icon?: ComponentType<{ className?: string }>;
+  tone?: "accent" | "success" | "danger" | "muted";
   className?: string;
 }) {
   // Container query: a betűméret a doboz szélességéhez igazodik, így a
   // hosszú összeg (pl. „19 000 000 Ft”) keskeny dobozban sem törik és nem lóg ki.
   return (
-    <Card className={cn("@container min-w-0 gap-1", className)}>
-      <p className="text-muted-foreground text-xs">{label}</p>
-      <p className="text-base font-semibold whitespace-nowrap tabular-nums @[9rem]:text-lg @[11rem]:text-xl">
+    <Card className={cn("@container min-w-0 gap-3", className)}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-muted-foreground text-[13px] leading-snug font-medium">{label}</p>
+        {Icon && (
+          <span
+            aria-hidden
+            className={cn(
+              "hidden size-8 shrink-0 items-center justify-center rounded-lg @[10rem]:flex",
+              TONES[tone]
+            )}
+          >
+            <Icon className="size-4" />
+          </span>
+        )}
+      </div>
+      <p className="mt-auto text-lg font-semibold tracking-tight whitespace-nowrap tabular-nums @[9rem]:text-xl @[12rem]:text-2xl">
         {value}
       </p>
     </Card>
   );
 }
 
-export const accentButton = "bg-(--crm-accent) text-white hover:bg-(--crm-accent)/85";
+const TONES = {
+  accent: "bg-(--crm-accent)/10 text-(--crm-accent)",
+  success: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  danger: "bg-destructive/10 text-destructive",
+  muted: "bg-muted text-muted-foreground",
+};
+
+export const accentButton =
+  "bg-(--crm-accent) text-white shadow-[0_1px_2px_rgb(0_0_0/0.12),inset_0_1px_0_rgb(255_255_255/0.15)] hover:bg-(--crm-accent)/90";

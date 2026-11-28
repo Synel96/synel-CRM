@@ -25,13 +25,13 @@ function NavLinks({ onNavigate }: { onNavigate?: boolean }) {
     href === "/" ? urlPathname === "/" : urlPathname.startsWith(href);
 
   return (
-    <nav className="flex flex-col gap-4" aria-label={t("nav.menu")}>
+    <nav className="flex flex-col gap-5" aria-label={t("nav.menu")}>
       {buildNav(crmConfig, activeAddons()).map((section) => (
         <div key={section.id} className="flex flex-col gap-0.5">
           {section.title && (
             <p
               id={`nav-${section.id}${onNavigate ? "-m" : ""}`}
-              className="text-muted-foreground px-2.5 pb-1 text-[11px] font-semibold tracking-wider uppercase"
+              className="text-muted-foreground/80 px-2.5 pb-1.5 text-[11px] font-semibold tracking-[0.08em] uppercase"
             >
               {section.title}
             </p>
@@ -48,13 +48,18 @@ function NavLinks({ onNavigate }: { onNavigate?: boolean }) {
                   href={href}
                   aria-current={isActive(href) ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors",
+                    "group flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-sm transition-all",
                     isActive(href)
-                      ? "bg-(--crm-accent)/12 font-medium text-(--crm-accent)"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      ? "bg-card text-foreground font-medium shadow-(--shadow-card) ring-1 ring-black/5 dark:bg-white/8 dark:ring-white/8"
+                      : "text-muted-foreground hover:text-foreground hover:bg-black/4 dark:hover:bg-white/5"
                   )}
                 >
-                  <Icon className="size-4" />
+                  <Icon
+                    className={cn(
+                      "size-4 transition-colors",
+                      isActive(href) ? "text-(--crm-accent)" : "group-hover:text-foreground"
+                    )}
+                  />
                   {label}
                 </a>
               );
@@ -73,12 +78,17 @@ function NavLinks({ onNavigate }: { onNavigate?: boolean }) {
 
 function Brand() {
   return (
-    <a href="/" className="flex items-center gap-2 font-semibold tracking-tight">
+    <a href="/" className="flex items-center gap-2.5 px-1 text-[15px] font-semibold tracking-tight">
       {crmConfig.brand.showLogo ? (
         // A logó az assets/logo.svg (favicon és betöltőképernyő is) – ügyfelenként cserélhető.
-        <img src={logoUrl} alt="" aria-hidden className="size-7 rounded-lg" />
+        <img
+          src={logoUrl}
+          alt=""
+          aria-hidden
+          className="size-8 rounded-lg shadow-(--shadow-card)"
+        />
       ) : (
-        <span className="flex size-7 items-center justify-center rounded-lg bg-(--crm-accent) text-xs text-white">
+        <span className="flex size-8 items-center justify-center rounded-lg bg-(--crm-accent) text-sm text-white shadow-(--shadow-card)">
           {crmConfig.brand.name.slice(0, 1)}
         </span>
       )}
@@ -110,17 +120,18 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
 
       {/* Asztali oldalsáv */}
-      <aside className="bg-sidebar sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-6 border-r p-4 md:flex">
+      <aside className="bg-sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-7 overflow-y-auto border-r px-3 py-5 md:flex">
         <Brand />
         <NavLinks />
-        <div className="mt-auto">
+        <div className="mt-auto flex items-center justify-between border-t px-1 pt-4">
+          <span className="text-muted-foreground text-xs">{crmConfig.brand.name}</span>
           <ThemeToggle />
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobil fejléc */}
-        <header className="bg-background/95 sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 backdrop-blur md:hidden">
+        <header className="bg-background/80 sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 backdrop-blur md:hidden">
           <Brand />
           <div className="flex items-center gap-1">
             <ThemeToggle />
@@ -151,7 +162,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               {t("common.saveError")}
             </div>
           )}
-          <main id="page-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-8">
+          <main
+            id="page-content"
+            className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-10 md:py-9"
+          >
             {children}
           </main>
         </PushDrawerBody>

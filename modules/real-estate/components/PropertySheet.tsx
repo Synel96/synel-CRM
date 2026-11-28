@@ -58,7 +58,7 @@ export function PropertySheet({ target, onClose }: Props) {
   return (
     <Sheet open={target !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-2xl data-[side=right]:sm:max-w-2xl">
-        <SheetHeader className="pb-0">
+        <SheetHeader>
           <SheetTitle>
             {property?.title ?? `${t("common.new")}: ${rt("nav.properties").toLowerCase()}`}
           </SheetTitle>

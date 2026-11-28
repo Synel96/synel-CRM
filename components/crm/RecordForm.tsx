@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { accentButton } from "./Page";
 import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
 import { MarkdownEditor } from "./MarkdownEditor";
@@ -56,7 +57,7 @@ export function RecordForm({
         if (Object.keys(errs).length === 0) onSubmit(values);
       }}
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
         {fields.map((f) => {
           const id = `${formId}-${f.name}`;
           const error = errors[f.name];
@@ -97,8 +98,9 @@ export function RecordForm({
         })}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" className="bg-(--crm-accent) text-white hover:bg-(--crm-accent)/85">
+      {/* Ragadós műveletsáv: hosszú űrlapnál is mindig kéznél a Mentés. */}
+      <div className="bg-popover/85 sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-2 border-t px-4 py-3 backdrop-blur">
+        <Button type="submit" className={accentButton}>
           {t("common.save")}
         </Button>
         {onCancel && (
