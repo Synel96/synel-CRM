@@ -1,0 +1,295 @@
+/*
+ * Backendes (API-s) tárolás és bejelentkezés.
+ *
+ * Ha a VITE_API_URL be van állítva, a CRM nem a böngészőben tárol, hanem egy
+ * API-n keresztül, bejelentkezés után. A szerződés szándékosan egyszerű és
+ * általános, így bármilyen backend megvalósíthatja:
+ *
+ *   GET  {api}/crm-api/auth/me/      → { authenticated, user?, csrfToken }
+ *   POST {api}/crm-api/auth/login/   { username, password } → ugyanaz, mint a /me/
+ *   POST {api}/crm-api/auth/logout/
+ *   GET  {api}/crm-api/data/         → { collections: { [gyűjtemény]: rekord[] } }
+ *   POST {api}/crm-api/sync/         { changes: Change[] } → { results: Result[] }
+ *
+ * Gyűjtemények: a mag tömbjei ("contacts", "deals", …), a bővítmények
+ * rekordlistái ("addon:<id>:<kulcs>", pl. "addon:blog:items"), és a
+ * bővítmények egyéb (nem lista) adatai egy rekordban ("addon:<id>", id: "@").
+ * A backend gyűjteményenként dönti el, hova ír: általános JSON-tárolóba,
+ * vagy a meglévő adatbázis-tábláiba (pl. a weboldal blogposztjai közé).
+ *
+ * A mentés különbség alapú: csak a módosult, új vagy törölt rekordok mennek
+ * át. Ami nem sikerült, az a következő mentéskor újra megy.
+ */
+import { emptyData, type CrmData } from "./types";
+import type { StorageAdapter } from "./storage";
+
+export type RemoteRecord = { id: string; [key: string]: unknown };
+export type Collections = Record<string, RemoteRecord[]>;
+
+export type Change =
+  | { op: "upsert"; collection: string; id: string; record: RemoteRecord }
+  | { op: "delete"; collection: string; id: string };
+
+export type ChangeResult = { collection: string; id: string; ok: boolean; error?: string };
+
+const CORE = ["contacts", "companies", "deals", "tasks", "activities"] as const;
+const META_ID = "@";
+
+const isRecordList = (value: unknown): value is RemoteRecord[] =>
+  Array.isArray(value) &&
+  value.every(
+    (r) => typeof r === "object" && r !== null && typeof (r as RemoteRecord).id === "string"
+  );
+
+/** CrmData → gyűjtemények (a backend formátuma). */
+export function toCollections(data: CrmData): Collections {
+  const out: Collections = {};
+  for (const key of CORE) out[key] = data[key] as unknown as RemoteRecord[];
+  for (const [addonId, raw] of Object.entries(data.addons)) {
+    if (typeof raw !== "object" || raw === null) continue;
+    const meta: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+      if (isRecordList(value)) out[`addon:${addonId}:${key}`] = value;
+      else meta[key] = value;
+    }
+    if (Object.keys(meta).length) out[`addon:${addonId}`] = [{ ...meta, id: META_ID }];
+  }
+  return out;
+}
+
+/** Gyűjtemények → CrmData. Az ismeretlen gyűjteményeket figyelmen kívül hagyja. */
+export function fromCollections(collections: Collections): CrmData {
+  const data = emptyData();
+  const addons: Record<string, Record<string, unknown>> = {};
+  for (const [name, records] of Object.entries(collections)) {
+    if (!Array.isArray(records)) continue;
+    if ((CORE as readonly string[]).includes(name)) {
+      (data as unknown as Record<string, unknown>)[name] = records;
+      continue;
+    }
+    const match = /^addon:([^:]+)(?::(.+))?$/.exec(name);
+    if (!match) continue;
+    const [, addonId, key] = match;
+    const target = (addons[addonId] ??= {});
+    if (key) target[key] = records;
+    else {
+      const meta = records.find((r) => r.id === META_ID);
+      if (meta) {
+        const rest: Record<string, unknown> = { ...meta };
+        delete rest.id;
+        Object.assign(target, rest);
+      }
+    }
+  }
+  data.addons = addons;
+  return data;
+}
+
+type Snapshot = Map<string, Map<string, string>>;
+
+export function snapshotOf(data: CrmData): Snapshot {
+  const snap: Snapshot = new Map();
+  for (const [name, records] of Object.entries(toCollections(data))) {
+    snap.set(name, new Map(records.map((r) => [r.id, JSON.stringify(r)])));
+  }
+  return snap;
+}
+
+/** A két állapot különbsége: új/módosult rekordok és törlések. */
+export function diffSnapshots(prev: Snapshot, next: CrmData): Change[] {
+  const changes: Change[] = [];
+  const current = toCollections(next);
+  for (const [collection, records] of Object.entries(current)) {
+    const before = prev.get(collection) ?? new Map<string, string>();
+    for (const record of records) {
+      if (before.get(record.id) !== JSON.stringify(record)) {
+        changes.push({ op: "upsert", collection, id: record.id, record });
+      }
+    }
+  }
+  for (const [collection, before] of prev) {
+    const now = new Set((current[collection] ?? []).map((r) => r.id));
+    for (const id of before.keys()) {
+      if (!now.has(id)) changes.push({ op: "delete", collection, id });
+    }
+  }
+  return changes;
+}
+
+/** A sikeres módosítások beírása a pillanatképbe (a hibásak újra mennek). */
+export function applyResults(snap: Snapshot, changes: Change[], results: ChangeResult[]): Snapshot {
+  const failed = new Set(results.filter((r) => !r.ok).map((r) => `${r.collection}\u0000${r.id}`));
+  for (const change of changes) {
+    if (failed.has(`${change.collection}\u0000${change.id}`)) continue;
+    const coll = snap.get(change.collection) ?? new Map<string, string>();
+    if (change.op === "upsert") coll.set(change.id, JSON.stringify(change.record));
+    else coll.delete(change.id);
+    snap.set(change.collection, coll);
+  }
+  return snap;
+}
+
+// ─── HTTP + bejelentkezés ────────────────────────────────────────────────
+
+export type AuthUser = { username: string; name: string };
+export type AuthState =
+  | { status: "checking" }
+  | { status: "anonymous"; error?: string }
+  | { status: "authenticated"; user: AuthUser };
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string
+  ) {
+    super(message);
+  }
+}
+
+type SessionResponse = { authenticated: boolean; user?: AuthUser; csrfToken?: string };
+
+/**
+ * API-kliens: süti alapú munkamenet (credentials: "include") + CSRF-token a
+ * nem olvasó kérésekhez. A tokent a backend a /me/ válaszban adja, mert a
+ * más (al)domainen beállított sütit a CRM nem tudja kiolvasni.
+ */
+export function createApiClient(baseUrl: string, fetchImpl: typeof fetch = (...a) => fetch(...a)) {
+  const root = baseUrl.replace(/\/+$/, "");
+  let csrfToken = "";
+  let auth: AuthState = { status: "checking" };
+  const listeners = new Set<() => void>();
+  const setAuth = (next: AuthState) => {
+    auth = next;
+    listeners.forEach((l) => l());
+  };
+
+  async function request<T>(
+    path: string,
+    init: { method?: string; body?: unknown } = {}
+  ): Promise<T> {
+    const method = init.method ?? "GET";
+    const headers: Record<string, string> = { Accept: "application/json" };
+    if (init.body !== undefined) headers["Content-Type"] = "application/json";
+    if (method !== "GET" && csrfToken) headers["X-CSRFToken"] = csrfToken;
+    let res: Response;
+    try {
+      res = await fetchImpl(`${root}${path}`, {
+        method,
+        headers,
+        credentials: "include",
+        body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      });
+    } catch {
+      throw new ApiError(0, "network");
+    }
+    const payload = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (typeof payload?.csrfToken === "string") csrfToken = payload.csrfToken;
+    if (!res.ok) {
+      if ((res.status === 401 || res.status === 403) && auth.status === "authenticated") {
+        // Lejárt munkamenet: vissza a bejelentkezéshez.
+        setAuth({ status: "anonymous", error: "expired" });
+      }
+      const detail = typeof payload?.detail === "string" ? payload.detail : `HTTP ${res.status}`;
+      throw new ApiError(res.status, detail);
+    }
+    return payload as T;
+  }
+
+  const fromSession = (s: SessionResponse): AuthState =>
+    s.authenticated && s.user ? { status: "authenticated", user: s.user } : { status: "anonymous" };
+
+  return {
+    getAuth: () => auth,
+    subscribeAuth(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    async checkSession() {
+      try {
+        setAuth(fromSession(await request<SessionResponse>("/crm-api/auth/me/")));
+      } catch {
+        setAuth({ status: "anonymous", error: "network" });
+      }
+    },
+    async login(username: string, password: string) {
+      // Friss CSRF-token a bejelentkezés előtt (első látogatáskor még nincs).
+      if (!csrfToken) await request<SessionResponse>("/crm-api/auth/me/").catch(() => null);
+      try {
+        const s = await request<SessionResponse>("/crm-api/auth/login/", {
+          method: "POST",
+          body: { username, password },
+        });
+        setAuth(fromSession(s));
+      } catch (err) {
+        const code = err instanceof ApiError && err.status === 0 ? "network" : "invalid";
+        setAuth({ status: "anonymous", error: code });
+      }
+    },
+    async logout() {
+      await request("/crm-api/auth/logout/", { method: "POST" }).catch(() => null);
+      setAuth({ status: "anonymous" });
+    },
+    loadCollections: () =>
+      request<{ collections: Collections }>("/crm-api/data/").then((r) => r.collections ?? {}),
+    sync: (changes: Change[]) =>
+      request<{ results: ChangeResult[] }>("/crm-api/sync/", {
+        method: "POST",
+        body: { changes },
+      }).then((r) => r.results ?? []),
+  };
+}
+
+export type ApiClient = ReturnType<typeof createApiClient>;
+
+export class SyncError extends Error {
+  constructor(public failures: ChangeResult[]) {
+    super(failures.map((f) => f.error ?? f.id).join("; "));
+  }
+}
+
+/**
+ * Tároló-adapter az API-hoz. A mentések sorban mennek (egyszerre egy kérés);
+ * gyors egymás utáni módosításoknál a legutolsó állapot megy át.
+ */
+export function apiAdapter(client: ApiClient): StorageAdapter {
+  let snapshot: Snapshot = new Map();
+  let latest: CrmData | null = null;
+  let running: Promise<void> | null = null;
+
+  async function flush() {
+    while (latest) {
+      const target = latest;
+      latest = null;
+      const changes = diffSnapshots(snapshot, target);
+      if (!changes.length) continue;
+      const results = await client.sync(changes);
+      snapshot = applyResults(snapshot, changes, results);
+      const failures = results.filter((r) => !r.ok);
+      if (failures.length) throw new SyncError(failures);
+    }
+  }
+
+  return {
+    async load() {
+      const data = fromCollections(await client.loadCollections());
+      snapshot = snapshotOf(data);
+      return data;
+    },
+    markSynced(data) {
+      snapshot = snapshotOf(data);
+    },
+    save(data) {
+      latest = data;
+      if (!running) {
+        running = flush().finally(() => {
+          running = null;
+        });
+      }
+      return running;
+    },
+    async clear() {
+      // Szándékosan nem töröl a backendről: ott a weboldal tartalma is van.
+      throw new Error("A backendes tárolás nem törölhető a CRM-ből.");
+    },
+  };
+}

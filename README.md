@@ -236,6 +236,10 @@ customFields: {
 
 - Típusok: `text`, `textarea`, `number`, `money`, `date`, `email`, `phone`,
   `url`, `select`, `boolean`
+- **Többnyelvű mező** (bővítmény saját mezőjénél): `languages: ["hu", "en", "de"]`
+  egy `text`, `textarea` vagy `markdown` mezőn. A szerkesztőben nyelvi fülek
+  jelennek meg, az érték `{ hu, en, de }` objektum, a `required` az első
+  nyelvre vonatkozik.
 - `showInList: true` esetén oszlopként (listanézet) vagy címkeként (kanban)
   is megjelenik.
 - Az űrlapok, a validáció és a megjelenítés automatikusan generálódik.
@@ -351,7 +355,9 @@ mappát.
      kapcsolat szerkesztőjében.
 3. Az oldalak a saját mappában élnek: `modules/<név>/pages/<oldal>/+Page.tsx`,
    mellette egy `+route.ts`, ami rögzíti az URL-t (pl. `export default "/properties";`).
-4. Vedd fel a bővítményt a `src/crm/addon-registry.ts`-be, és kapcsold be a
+4. Közös bővítménynél vedd fel a `src/crm/addon-registry.ts`-be;
+   **ügyfélspecifikus** bővítménynél (csak az ügyfélrepóban) a gyökérben lévő
+   `crm.addons.ts`-be, így a magot nem kell módosítani. Utána kapcsold be a
    configban.
 
 A bővítmény adatai a közös tárolóban, a `data.addons["<id>"]` kulcs alatt
@@ -395,30 +401,41 @@ A `robots.txt` szándékosan engedi a bejárást, hogy a keresők lássák a til
 a találatok között). Ez nem biztonsági védelem: az adatokat a bejelentkezés
 védi, nem az, hogy a cím nem kereshető.
 
-### Backend bekötése (Fly.io + Neon)
+### Backend bekötése (bejelentkezés + szerveres tárolás)
 
-Az adatok jelenleg a böngésző `localStorage`-ában vannak, ami demóhoz és
-kipróbáláshoz jó. Éles ügyfélprojektekhez a terv:
+Alapból az adatok a böngésző `localStorage`-ában vannak (demóhoz jó). Ha a
+**`VITE_API_URL`** be van állítva, a CRM egy API-n keresztül tárol, és
+bejelentkezést kér (`components/crm/AuthGate.tsx`, `src/crm/remote.ts`):
 
 ```
-app.ugyfel.hu (CRM, Vercel)  ──HTTPS, bejelentkezve──▶  API (Fly.io)  ──▶  Neon Postgres
-ugyfel.hu (weboldal)         ──csak olvas, publikus──▶  API (Fly.io)
+app.ugyfel.hu (CRM, Vercel)  ──HTTPS, süti + CSRF──▶  API (pl. Django, Fly.io)  ──▶  Postgres
+ugyfel.hu (weboldal)         ──csak olvas, publikus──▶  API
 ```
 
-- **API a Fly.io-n:** admin-bejelentkezés (session vagy token), CRUD a
-  CRM-adatokra, és egy **publikus, csak olvasható** végpont a weboldalnak
-  (pl. `GET /public/services`, `GET /public/testimonials`). Ez kizárólag
-  `status = "published"` elemeket ad vissza.
-- **Neon Postgres:** a CRM-adatok privátak, a tartalmi elemek publikus
-  olvasása csak az API szűrt végpontján át megy. Az adatbázis-kapcsolat
-  adatai csak a Fly.io-n vannak, a böngészőbe sosem kerülnek.
-- **A CRM oldalán:** egy új adapter a `StorageAdapter` interfész szerint
-  (`src/crm/storage.ts`: `load`, `save`, `clear`), ami az API-t hívja, és
-  csere a `getCrmStore()`-ban (`src/crm/store.ts`). Az API címe a
-  `VITE_API_URL` változóba kerül (`src/env.ts`), a domain pedig a
-  `vercel.json` CSP `connect-src` részébe.
-- **A weboldalon:** buildkor lekéri a publikált tartalmat (prerender, gyors
-  és SEO-barát marad), publikáláskor pedig egy Vercel Deploy Hook újraépíti.
+**A szerződés** (bármilyen backend megvalósíthatja):
+
+| Végpont                      | Mit csinál                                                                                                               |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `GET /crm-api/auth/me/`      | `{ authenticated, user?: { username, name }, csrfToken }`                                                                |
+| `POST /crm-api/auth/login/`  | `{ username, password }` → mint a `/me/`; hibánál 400/403                                                                |
+| `POST /crm-api/auth/logout/` | kijelentkezés                                                                                                            |
+| `GET /crm-api/data/`         | `{ collections: { [gyűjtemény]: rekord[] } }`                                                                            |
+| `POST /crm-api/sync/`        | `{ changes: [{ op: "upsert" \| "delete", collection, id, record? }] }` → `{ results: [{ collection, id, ok, error? }] }` |
+
+- **Gyűjtemények:** a mag tömbjei (`contacts`, `companies`, `deals`, `tasks`,
+  `activities`), a bővítmények rekordlistái `addon:<id>:<kulcs>` néven (pl.
+  `addon:blog:items`), és a bővítmény egyéb adatai egy `addon:<id>` /
+  `id: "@"` rekordban. A backend gyűjteményenként dönt: általános
+  JSON-tárolóba ír, vagy a meglévő tábláiba (pl. a weboldal blogposztjai közé).
+- **Mentés:** csak a különbség megy át (új, módosult, törölt rekord), sorban.
+  Ami nem sikerült, az hibasávot kap, és a következő módosításkor újra megy.
+- **Munkamenet:** süti alapú (`credentials: "include"`), a nem olvasó kérések
+  `X-CSRFToken` fejlécet kapnak a `/me/` válaszából. Ehhez a CRM és az API
+  egy domain alatt legyen (pl. `app.ugyfel.hu` és `api.ugyfel.hu`), különben
+  a böngésző harmadik féltől származó sütiként blokkolhatja.
+- **Backendes módban** nincs mintaadat, és a Beállításokban nincs import,
+  „Minden adat törlése” és mintaadat-visszaállítás (csak export).
+- **CSP:** az API címét vedd fel a `vercel.json` `connect-src` részébe.
 
 ## Képfeltöltés (Cloudinary)
 

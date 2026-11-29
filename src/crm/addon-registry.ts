@@ -1,10 +1,12 @@
 /*
- * Az elérhető bővítmények listája. Új bővítmény: importáld és vedd fel az
- * AVAILABLE tömbbe, majd kapcsold be a crm.config.ts `addons` listájában.
+ * Az elérhető bővítmények listája. Új közös bővítmény: importáld és vedd fel
+ * az alábbi tömbbe; ügyfélspecifikus bővítmény: a crm.addons.ts-be. Utána
+ * kapcsold be a crm.config.ts `addons` listájában.
  * Nem használt bővítmény törlésekor a mappáját és az itteni sort kell
  * eltávolítani.
  */
 import crmConfig from "@/crm.config";
+import clientAddons from "@/crm.addons";
 import realEstate from "@/modules/real-estate";
 import services from "@/modules/services";
 import projects from "@/modules/projects";
@@ -21,7 +23,16 @@ function available(): CrmAddon[] {
   // A sorrend számít: a mintaadatokban a projektek a szolgáltatásokra, az
   // ajánlatok az étlapra, a vélemények a szolgáltatásokra és projektekre
   // hivatkoznak; a menüben is ebben a sorrendben jelennek meg.
-  return [realEstate, services, projects, menu, offers, testimonials, blog, gallery];
+  // Az ügyfélrepó saját bővítményei (crm.addons.ts) a közösek után jönnek.
+  const all = [realEstate, services, projects, menu, offers, testimonials, blog, gallery];
+  const own = clientAddons();
+  const clash = own.filter((a) => all.some((b) => b.id === a.id));
+  if (clash.length) {
+    throw new Error(
+      `Az ügyfél-bővítmény azonosítója foglalt: ${clash.map((a) => a.id).join(", ")}`
+    );
+  }
+  return [...all, ...own];
 }
 
 let active: CrmAddon[] | null = null;

@@ -137,7 +137,9 @@ export default function Page() {
 
         <Card>
           <CardTitle>{t("settings.data")}</CardTitle>
-          <p className="text-muted-foreground text-xs">{t("settings.dataHint")}</p>
+          <p className="text-muted-foreground text-xs">
+            {t(store.remote ? "settings.dataHintRemote" : "settings.dataHint")}
+          </p>
           <ul className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
             {(["contacts", "companies", "deals", "tasks", "activities"] as const).map((k) => (
               <li key={k} className="bg-muted/50 rounded-lg px-3 py-2">
@@ -160,9 +162,11 @@ export default function Page() {
             <Button variant="outline" onClick={exportJson}>
               <DownloadIcon /> {t("settings.export")}
             </Button>
-            <Button variant="outline" onClick={() => fileRef.current?.click()}>
-              <UploadIcon /> {t("settings.import")}
-            </Button>
+            {!store.remote && (
+              <Button variant="outline" onClick={() => fileRef.current?.click()}>
+                <UploadIcon /> {t("settings.import")}
+              </Button>
+            )}
             <input
               ref={fileRef}
               type="file"
@@ -183,7 +187,8 @@ export default function Page() {
               {message.text}
             </p>
           )}
-          <div className="flex flex-wrap gap-2 border-t pt-3">
+          {/* Backendes módban a weboldal tartalma is ott van: teljes törlés/csere tilos. */}
+          <div className={store.remote ? "hidden" : "flex flex-wrap gap-2 border-t pt-3"}>
             <Button
               variant="outline"
               onClick={() => window.confirm(t("settings.confirmReplace")) && store.resetToDemo()}

@@ -9,6 +9,12 @@ export interface StorageAdapter {
   load(): Promise<CrmData | null>;
   save(data: CrmData): Promise<void>;
   clear(): Promise<void>;
+  /**
+   * Betöltés után a store normalizálja az adatot (hiányzó mezők, új
+   * bővítmények). Ezzel az adapter ezt tekinti a mentett állapotnak, így a
+   * normalizálás önmagában nem okoz mentést (lásd remote.ts).
+   */
+  markSynced?(data: CrmData): void;
 }
 
 export function localStorageAdapter(key: string): StorageAdapter {

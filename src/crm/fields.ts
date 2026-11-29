@@ -27,7 +27,29 @@ export type FormField = {
   help?: string;
   /** Címke-mezőnél: csak a felkínált opciók választhatók (nincs szabad szöveg). */
   optionsOnly?: boolean;
+  /**
+   * Többnyelvű mező (text, textarea, markdown): a szerkesztőben nyelvi fülek,
+   * az érték nyelvenkénti objektum, pl. { hu: "…", en: "…", de: "…" }.
+   * A `required` csak az első nyelvre vonatkozik. Egyedi (`custom.`) mezőnél
+   * nem használható.
+   */
+  languages?: string[];
 };
+
+/** Többnyelvű mező egy nyelvének kulcsa az űrlapértékek között. */
+export const langKey = (name: string, lang: string) => `${name}@${lang}`;
+
+/** Többnyelvű érték olvasása (sima szövegnél az első nyelvé). */
+export function localizedValue(raw: unknown, languages: string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  languages.forEach((lang, i) => {
+    if (raw && typeof raw === "object") {
+      const v = (raw as Record<string, unknown>)[lang];
+      out[lang] = typeof v === "string" ? v : "";
+    } else out[lang] = i === 0 && typeof raw === "string" ? raw : "";
+  });
+  return out;
+}
 
 export type FormValues = Record<string, string | boolean>;
 
@@ -129,7 +151,10 @@ export function toFormValues(record: Record<string, unknown>, fields: FormField[
   const custom = (record.custom ?? {}) as CustomValues;
   for (const f of fields) {
     const raw = f.name.startsWith("custom.") ? custom[f.name.slice(7)] : record[f.name];
-    if (f.type === "boolean") out[f.name] = raw === true;
+    if (f.languages) {
+      const values = localizedValue(raw, f.languages);
+      for (const lang of f.languages) out[langKey(f.name, lang)] = values[lang];
+    } else if (f.type === "boolean") out[f.name] = raw === true;
     else if (f.type === "tags") out[f.name] = Array.isArray(raw) ? raw.join(", ") : "";
     else if (f.type === "datetime")
       out[f.name] = typeof raw === "string" && raw ? toLocalInput(raw) : "";
@@ -169,6 +194,17 @@ export function fromFormValues(values: FormValues, fields: FormField[]) {
   const patch: Record<string, unknown> = {};
   const custom: Record<string, CustomValue> = {};
   for (const f of fields) {
+    if (f.languages) {
+      const value = Object.fromEntries(
+        f.languages.map((lang) => {
+          const v = values[langKey(f.name, lang)];
+          return [lang, typeof v === "string" ? v.trim() : ""];
+        })
+      );
+      // Csak alapmezőnél (egyedi mező értéke egyszerű érték marad).
+      patch[f.name] = value;
+      continue;
+    }
     const value = convert(f, values[f.name] ?? (f.type === "boolean" ? false : ""));
     if (f.name.startsWith("custom.")) custom[f.name.slice(7)] = value as CustomValue;
     else patch[f.name] = value;
@@ -181,6 +217,14 @@ export function fromFormValues(values: FormValues, fields: FormField[]) {
 export function validate(values: FormValues, fields: FormField[]): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const f of fields) {
+    if (f.languages) {
+      const key = langKey(f.name, f.languages[0]);
+      const first = values[key];
+      if (f.required && (typeof first !== "string" || first.trim() === "")) {
+        errors[key] = t("common.required");
+      }
+      continue;
+    }
     const v = values[f.name];
     if (f.required && f.type !== "boolean" && (typeof v !== "string" || v.trim() === "")) {
       errors[f.name] = t("common.required");
