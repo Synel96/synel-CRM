@@ -13,6 +13,7 @@ import {
   PushDrawerTrigger,
 } from "@/components/ui/push-drawer";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LogoutButton } from "./AuthGate";
 import { cn } from "@/lib/utils";
 import { activeAddons } from "@/src/crm/addon-registry";
 import { t } from "@/src/crm/i18n";
@@ -105,7 +106,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     setMenuPathname(urlPathname);
     setMenuOpen(false);
   }
-  const { error } = useCrm();
+  const { error, store } = useCrm();
 
   // A kiemelőszín a dokumentum gyökerén él, hogy a portálon renderelt
   // elemek (Sheet, Dialog, mobilmenü) is lássák.
@@ -125,7 +126,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         <NavLinks />
         <div className="mt-auto flex items-center justify-between border-t px-1 pt-4">
           <span className="text-muted-foreground text-xs">{crmConfig.brand.name}</span>
-          <ThemeToggle />
+          <div className="flex items-center gap-1">
+            <LogoutButton />
+            <ThemeToggle />
+          </div>
         </div>
       </aside>
 
@@ -150,6 +154,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <PushDrawerTitle className="sr-only">{t("nav.menu")}</PushDrawerTitle>
                 <div className="mt-12 px-3">
                   <NavLinks onNavigate />
+                  <div className="mt-6 border-t pt-4">
+                    <LogoutButton />
+                  </div>
                 </div>
               </PushDrawerContent>
             </PushDrawer>
@@ -159,7 +166,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <PushDrawerBody open={menuOpen} className="flex flex-1 flex-col">
           {error && (
             <div role="alert" className="bg-destructive/10 text-destructive px-4 py-2 text-sm">
-              {t("common.saveError")}
+              {store.remote ? `${t("common.saveErrorRemote")} ${error}` : t("common.saveError")}
             </div>
           )}
           <main

@@ -1,0 +1,172 @@
+import { describe, expect, it } from "vitest";
+import crmConfig from "@/crm.config";
+import { activeAddons } from "./addon-registry";
+import { ensureAddonData } from "./addon-data";
+import {
+  apiAdapter,
+  createApiClient,
+  diffSnapshots,
+  fromCollections,
+  snapshotOf,
+  SyncError,
+  toCollections,
+  type ApiClient,
+  type Change,
+  type ChangeResult,
+  type Collections,
+} from "./remote";
+import { createDemoData } from "./seed";
+import { createCrmStore } from "./store";
+
+const demo = () =>
+  ensureAddonData(createDemoData(crmConfig), activeAddons(), crmConfig, { seed: true });
+
+describe("gyűjtemények", () => {
+  it("oda-vissza alakítás veszteség nélkül", () => {
+    const data = demo();
+    expect(fromCollections(toCollections(data))).toEqual(data);
+  });
+
+  it("a bővítmény nem lista adata külön rekordba kerül", () => {
+    const data = demo();
+    data.addons.x = { items: [{ id: "a" }], settings: { on: true } };
+    const c = toCollections(data);
+    expect(c["addon:x:items"]).toEqual([{ id: "a" }]);
+    expect(c["addon:x"]).toEqual([{ id: "@", settings: { on: true } }]);
+    expect(fromCollections(c).addons.x).toEqual(data.addons.x);
+  });
+
+  it("különbség: új, módosult, törölt", () => {
+    const data = demo();
+    const snap = snapshotOf(data);
+    const next = structuredClone(data);
+    next.contacts[0].firstName = "Módosított";
+    const removed = next.deals.pop()!;
+    next.tasks.push({ ...next.tasks[0], id: "uj-feladat" });
+    const changes = diffSnapshots(snap, next);
+    expect(changes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ op: "upsert", collection: "contacts", id: data.contacts[0].id }),
+        { op: "delete", collection: "deals", id: removed.id },
+        expect.objectContaining({ op: "upsert", collection: "tasks", id: "uj-feladat" }),
+      ])
+    );
+    expect(changes).toHaveLength(3);
+  });
+});
+
+function fakeClient(initial: Collections, fail: (c: Change) => string | null = () => null) {
+  const server: Collections = structuredClone(initial);
+  const calls: Change[][] = [];
+  const client = {
+    loadCollections: async () => structuredClone(server),
+    sync: async (changes: Change[]): Promise<ChangeResult[]> => {
+      calls.push(changes);
+      return changes.map((c) => {
+        const error = fail(c);
+        if (error) return { collection: c.collection, id: c.id, ok: false, error };
+        const list = (server[c.collection] ??= []);
+        const i = list.findIndex((r) => r.id === c.id);
+        if (c.op === "delete") list.splice(i, 1);
+        else if (i >= 0) list[i] = c.record;
+        else list.push(c.record);
+        return { collection: c.collection, id: c.id, ok: true };
+      });
+    },
+  } as unknown as ApiClient;
+  return { client, server, calls };
+}
+
+describe("apiAdapter + store", () => {
+  const options = { config: crmConfig, addons: activeAddons(), seedDemoData: false, remote: true };
+
+  it("betöltés után a normalizálás nem okoz mentést, csak a valódi módosítás megy át", async () => {
+    const { client, server, calls } = fakeClient(toCollections(demo()));
+    const store = createCrmStore(apiAdapter(client), options);
+    await store.start();
+    const contact = store.getState().data.contacts[0];
+    store.update("contacts", contact.id, { firstName: "Teszt" });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toHaveLength(1);
+    expect(server.contacts.find((c) => c.id === contact.id)?.firstName).toBe("Teszt");
+  });
+
+  it("a sikertelen módosítás hibát jelez, és a következő mentéskor újra megy", async () => {
+    let broken = true;
+    const { client, calls } = fakeClient(toCollections(demo()), (c) =>
+      broken && c.collection === "contacts" ? "Hibás rekord" : null
+    );
+    const adapter = apiAdapter(client);
+    const loaded = (await adapter.load())!;
+    const next = structuredClone(loaded);
+    next.contacts[0].firstName = "Új";
+    await expect(adapter.save(next)).rejects.toBeInstanceOf(SyncError);
+    broken = false;
+    await adapter.save(next);
+    expect(calls).toHaveLength(2);
+    expect(calls[1][0]).toMatchObject({ collection: "contacts", id: next.contacts[0].id });
+  });
+
+  it("backendes módban a teljes törlés és csere tiltott", async () => {
+    const { client } = fakeClient(toCollections(demo()));
+    const store = createCrmStore(apiAdapter(client), options);
+    await store.start();
+    await expect(store.clearAll()).rejects.toThrow();
+    expect(() => store.replaceAll(store.getState().data)).toThrow();
+  });
+});
+
+describe("createApiClient", () => {
+  type Call = { url: string; init: RequestInit };
+  const json = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+  it("bejelentkezés: CSRF-token a válaszból, sütivel küldve", async () => {
+    const calls: Call[] = [];
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      if (url.endsWith("/auth/me/")) return json(200, { authenticated: false, csrfToken: "tok1" });
+      if (url.endsWith("/auth/login/"))
+        return json(200, {
+          authenticated: true,
+          user: { username: "admin", name: "Admin" },
+          csrfToken: "tok2",
+        });
+      return json(200, { results: [] });
+    }) as typeof fetch;
+    const client = createApiClient("https://api.example.hu/", fetchImpl);
+    await client.checkSession();
+    expect(client.getAuth()).toEqual({ status: "anonymous" });
+    await client.login("admin", "titok");
+    expect(client.getAuth()).toMatchObject({ status: "authenticated" });
+    const login = calls.find((c) => c.url.endsWith("/auth/login/"))!;
+    expect(login.url).toBe("https://api.example.hu/crm-api/auth/login/");
+    expect(login.init.credentials).toBe("include");
+    expect((login.init.headers as Record<string, string>)["X-CSRFToken"]).toBe("tok1");
+    await client.sync([]);
+    expect((calls.at(-1)!.init.headers as Record<string, string>)["X-CSRFToken"]).toBe("tok2");
+  });
+
+  it("hibás jelszó és lejárt munkamenet", async () => {
+    let loggedIn = false;
+    const fetchImpl = (async (url: string) => {
+      if (url.endsWith("/auth/me/"))
+        return json(200, {
+          authenticated: loggedIn,
+          user: loggedIn ? { username: "a", name: "" } : undefined,
+          csrfToken: "t",
+        });
+      if (url.endsWith("/auth/login/")) return json(400, { detail: "invalid" });
+      return json(403, { detail: "Authentication credentials were not provided." });
+    }) as typeof fetch;
+    const client = createApiClient("https://api.example.hu", fetchImpl);
+    await client.login("a", "rossz");
+    expect(client.getAuth()).toEqual({ status: "anonymous", error: "invalid" });
+    loggedIn = true;
+    await client.checkSession();
+    expect(client.getAuth().status).toBe("authenticated");
+    await expect(client.loadCollections()).rejects.toThrow();
+    expect(client.getAuth()).toEqual({ status: "anonymous", error: "expired" });
+  });
+});

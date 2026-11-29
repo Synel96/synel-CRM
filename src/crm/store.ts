@@ -6,6 +6,7 @@ import type { CrmAddon } from "./addons";
 import type { CrmConfig } from "./config";
 import { createDemoData } from "./seed";
 import * as ops from "./operations";
+import { apiAdapter, getApiClient, SyncError } from "./remote";
 import { localStorageAdapter, type StorageAdapter } from "./storage";
 import { emptyData, type Collection, type CrmData, type Id, type NewRecord } from "./types";
 
@@ -16,6 +17,8 @@ type StoreOptions = {
   addons: CrmAddon[];
   /** Üres tárolónál mintaadatokkal induljon-e. */
   seedDemoData: boolean;
+  /** Backendes tárolás: nincs mintaadat, törlés és teljes csere. */
+  remote?: boolean;
 };
 
 export function createCrmStore(adapter: StorageAdapter, options: StoreOptions) {
@@ -32,10 +35,15 @@ export function createCrmStore(adapter: StorageAdapter, options: StoreOptions) {
 
   const commit = (data: CrmData) => {
     set({ status: "ready", data });
-    adapter.save(data).catch((err) => {
-      console.error("CRM mentés sikertelen", err);
-      set({ ...state, error: "A mentés nem sikerült" });
-    });
+    adapter.save(data).then(
+      () => {
+        if (state.error) set({ ...state, error: undefined });
+      },
+      (err) => {
+        console.error("CRM mentés sikertelen", err);
+        set({ ...state, error: err instanceof SyncError ? err.message : "A mentés nem sikerült" });
+      }
+    );
   };
 
   const demoData = () => ensureAddonData(createDemoData(config), addons, config, { seed: true });
@@ -52,6 +60,7 @@ export function createCrmStore(adapter: StorageAdapter, options: StoreOptions) {
           ? demoData()
           : ensureAddonData(emptyData(), addons, config, { seed: false });
       if (!loaded) await adapter.save(data);
+      else adapter.markSynced?.(data);
       set({ status: "ready", data });
     } catch (err) {
       set({ status: "error", data: emptyData(), error: String(err) });
@@ -66,6 +75,7 @@ export function createCrmStore(adapter: StorageAdapter, options: StoreOptions) {
     },
     getState: () => state,
     start,
+    remote: options.remote === true,
 
     create<C extends Collection>(collection: C, input: NewRecord<C>) {
       const res = ops.createRecord(state.data, collection, input);
@@ -97,12 +107,15 @@ export function createCrmStore(adapter: StorageAdapter, options: StoreOptions) {
     },
 
     replaceAll(data: CrmData) {
+      if (options.remote) throw new Error("Backendes módban nem cserélhető le minden adat.");
       commit(ensureAddonData(data, addons, config, { seed: false }));
     },
     async resetToDemo() {
+      if (options.remote) throw new Error("Backendes módban nincs mintaadat.");
       commit(demoData());
     },
     async clearAll() {
+      if (options.remote) throw new Error("Backendes módban nem törölhető minden adat.");
       commit(ensureAddonData(emptyData(), addons, config, { seed: false }));
     },
   };
@@ -111,15 +124,22 @@ export function createCrmStore(adapter: StorageAdapter, options: StoreOptions) {
 export type CrmStore = ReturnType<typeof createCrmStore>;
 
 let instance: CrmStore | null = null;
+// Az API-kliens a remote.ts-ben él (a képfeltöltés is használja).
+export { getApiClient };
 
 /** Az alkalmazás egyetlen store-példánya (CSR – csak böngészőben fut). */
 export function getCrmStore(): CrmStore {
   if (!instance) {
-    instance = createCrmStore(localStorageAdapter(crmConfig.storageKey), {
-      config: crmConfig,
-      addons: activeAddons(),
-      seedDemoData: crmConfig.seedDemoData,
-    });
+    const client = getApiClient();
+    instance = createCrmStore(
+      client ? apiAdapter(client) : localStorageAdapter(crmConfig.storageKey),
+      {
+        config: crmConfig,
+        addons: activeAddons(),
+        seedDemoData: client ? false : crmConfig.seedDemoData,
+        remote: client !== null,
+      }
+    );
   }
   return instance;
 }

@@ -7,6 +7,8 @@ import {
   imageUrl,
   MAX_UPLOAD_BYTES,
   parseCloudinaryResponse,
+  signedCloudinaryUploader,
+  signedUploadForm,
   UploadError,
 } from "./media";
 
@@ -144,5 +146,40 @@ describe("alt szöveg", () => {
     expect(altOf({ alt: "Nappali", caption: "2024" }, "x")).toBe("Nappali");
     expect(altOf({ alt: " ", caption: "Felújítás után" }, "x")).toBe("Felújítás után");
     expect(altOf({ caption: "" }, "Ingatlan címe")).toBe("Ingatlan címe");
+  });
+});
+
+describe("aláírt Cloudinary-feltöltés", () => {
+  const sig = {
+    cloudName: "synel",
+    apiKey: "123",
+    signature: "abc",
+    params: { folder: "synelweb/portfolio/x", timestamp: "1700000000", allowed_formats: "jpg,png" },
+  };
+
+  it("az aláírt paraméterek változatlanul mennek a fájllal", () => {
+    const form = signedUploadForm(new Blob(["x"], { type: "image/png" }), sig);
+    expect(form.get("api_key")).toBe("123");
+    expect(form.get("signature")).toBe("abc");
+    expect(form.get("folder")).toBe("synelweb/portfolio/x");
+    expect(form.get("timestamp")).toBe("1700000000");
+    expect(form.get("allowed_formats")).toBe("jpg,png");
+    expect(form.get("upload_preset")).toBeNull();
+    expect(form.get("file")).toBeInstanceOf(Blob);
+  });
+
+  it("a mappát az aláíráskor kéri, és az aláírás hibája feltöltési hiba", async () => {
+    const folders: string[] = [];
+    const uploader = signedCloudinaryUploader(async (folder) => {
+      folders.push(folder);
+      throw new Error("A Cloudinary nincs beállítva.");
+    });
+    const file = new File(["x"], "kep.png", { type: "image/png" });
+    await expect(uploader.upload(file, { folder: "synelweb/blog" })).rejects.toMatchObject({
+      code: "rejected",
+      message: "A Cloudinary nincs beállítva.",
+    });
+    expect(folders).toEqual(["synelweb/blog"]);
+    expect(uploader.provider).toBe("cloudinary");
   });
 });

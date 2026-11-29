@@ -6,7 +6,7 @@ import { MarkdownEditor } from "./MarkdownEditor";
 import { Input, Label, NativeSelect, Textarea } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { t } from "@/src/crm/i18n";
-import { validate, type FormField, type FormValues } from "@/src/crm/fields";
+import { langKey, validate, type FormField, type FormValues } from "@/src/crm/fields";
 
 type Props = {
   fields: FormField[];
@@ -60,6 +60,18 @@ export function RecordForm({
       <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
         {fields.map((f) => {
           const id = `${formId}-${f.name}`;
+          if (f.languages) {
+            return (
+              <LocalizedField
+                key={f.name}
+                field={f}
+                id={id}
+                values={values}
+                errors={errors}
+                onChange={set}
+              />
+            );
+          }
           const error = errors[f.name];
           const value = values[f.name];
           return (
@@ -122,6 +134,73 @@ export function RecordForm({
         )}
       </div>
     </form>
+  );
+}
+
+/** Többnyelvű mező: nyelvi fülek, alattuk az aktív nyelv beviteli mezője. */
+function LocalizedField({
+  field: f,
+  id,
+  values,
+  errors,
+  onChange,
+}: {
+  field: FormField;
+  id: string;
+  values: FormValues;
+  errors: Record<string, string>;
+  onChange: (name: string, value: string) => void;
+}) {
+  const languages = f.languages ?? [];
+  const [active, setActive] = useState(languages[0]);
+  const key = langKey(f.name, active);
+  // Az aktív nyelv hibája, különben az első hibás nyelvé (nyelvjelzéssel).
+  const errorLang = errors[key] ? active : languages.find((l) => errors[langKey(f.name, l)]);
+  const error = errorLang
+    ? `${errorLang === active ? "" : `${errorLang.toUpperCase()}: `}${errors[langKey(f.name, errorLang)]}`
+    : undefined;
+  const filled = (lang: string) => String(values[langKey(f.name, lang)] ?? "").trim() !== "";
+  return (
+    <div className={cn("flex flex-col gap-1.5", f.wide && "sm:col-span-2")}>
+      <span className="flex flex-wrap items-center gap-1.5">
+        <Label htmlFor={`${id}-${active}`}>
+          {f.label}
+          <span className="sr-only"> ({active.toUpperCase()})</span>
+          {f.required && <span className="text-destructive"> *</span>}
+        </Label>
+        {f.help && <HelpTip label={f.label}>{f.help}</HelpTip>}
+        <span role="tablist" aria-label={f.label} className="ml-auto flex gap-1">
+          {languages.map((lang) => (
+            <button
+              key={lang}
+              type="button"
+              role="tab"
+              aria-selected={lang === active}
+              onClick={() => setActive(lang)}
+              className={cn(
+                "rounded-md border px-2 py-0.5 text-xs font-medium uppercase transition-colors",
+                lang === active
+                  ? "border-transparent bg-(--crm-accent) text-white"
+                  : "text-muted-foreground hover:bg-muted"
+              )}
+            >
+              {lang}
+              {!filled(lang) && <span className="sr-only"> (üres)</span>}
+              {!filled(lang) && lang !== active && <span aria-hidden> ·</span>}
+            </button>
+          ))}
+        </span>
+      </span>
+      <FieldInput
+        key={active}
+        field={{ ...f, name: key, label: `${f.label} (${active.toUpperCase()})` }}
+        id={`${id}-${active}`}
+        value={String(values[key] ?? "")}
+        onChange={onChange}
+      />
+      {f.hint && !error && <p className="text-muted-foreground text-xs">{f.hint}</p>}
+      {error && <p className="text-destructive text-xs">{error}</p>}
+    </div>
   );
 }
 
