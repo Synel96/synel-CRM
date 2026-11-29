@@ -165,6 +165,7 @@ function LocalizedField({
       <span className="flex flex-wrap items-center gap-1.5">
         <Label htmlFor={`${id}-${active}`}>
           {f.label}
+          <span className="sr-only"> ({active.toUpperCase()})</span>
           {f.required && <span className="text-destructive"> *</span>}
         </Label>
         {f.help && <HelpTip label={f.label}>{f.help}</HelpTip>}
