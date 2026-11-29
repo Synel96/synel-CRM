@@ -1,7 +1,6 @@
 // https://vike.dev/Head
 
 import logoUrl from "../assets/logo.svg";
-import geistFontUrl from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import { THEME_BOOTSTRAP_SCRIPT } from "../src/theme";
 
 export function Head() {
@@ -13,8 +12,6 @@ export function Head() {
       <link rel="icon" href={logoUrl} />
       {/* Belső alkalmazás: ne indexeljék a keresők */}
       <meta name="robots" content="noindex, nofollow" />
-
-      <link rel="preload" href={geistFontUrl} as="font" type="font/woff2" crossOrigin="anonymous" />
     </>
   );
 }

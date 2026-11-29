@@ -509,6 +509,31 @@ Commit előtt a Husky + lint-staged lefuttatja az ESLintet, a Prettiert és a
 Stylelintet. A CI (`.github/workflows/ci.yml`) minden pushnál és PR-nél a
 teljes `check`-et futtatja.
 
+## Betűtípus
+
+**Plus Jakarta Sans**, saját tárhelyről (nincs Google Fonts-hívás), és csak
+azzal, amit a CRM ténylegesen használ:
+
+| Fájl (`assets/fonts/`)          | Tartalom                                         | Méret   |
+| ------------------------------- | ------------------------------------------------ | ------- |
+| `plus-jakarta-sans-latin.woff2` | alap latin, Latin-1 (á é í ó ö ú ü), „ ” – … € → | ~16 KB  |
+| `plus-jakarta-sans-hu.woff2`    | ő Ő ű Ű (a build a CSS-be ágyazza)               | ~1,5 KB |
+
+Változtatható font, de csak a 400–700 vastagságtartománnyal (normal, medium,
+semibold, bold – ezeket használjuk). A `@font-face` szabályok a
+`pages/Layout.css`-ben vannak; a `unicode-range` miatt a böngésző csak a
+szükséges fájlt tölti le, a fő fájlt a Vike automatikusan előtölti.
+
+A fájlokat a `scripts/subset-fonts.py` állítja elő a
+`@fontsource-variable/plus-jakarta-sans` (devDependency) fájljaiból – csak
+akkor kell újra futtatni, ha új karakter vagy vastagság kell, vagy más fontra
+váltasz:
+
+```bash
+pip install fonttools brotli
+python3 scripts/subset-fonts.py
+```
+
 ## Sötét mód
 
 A `src/theme.ts` és a `components/ThemeToggle.tsx` kezeli. Egy kis inline
