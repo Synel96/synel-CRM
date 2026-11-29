@@ -20,6 +20,7 @@
  * A mentés különbség alapú: csak a módosult, új vagy törölt rekordok mennek
  * át. Ami nem sikerült, az a következő mentéskor újra megy.
  */
+import { env } from "@/src/env";
 import { emptyData, type CrmData } from "./types";
 import type { StorageAdapter } from "./storage";
 
@@ -236,10 +237,35 @@ export function createApiClient(baseUrl: string, fetchImpl: typeof fetch = (...a
         method: "POST",
         body: { changes },
       }).then((r) => r.results ?? []),
+    /** Aláírt Cloudinary-feltöltés (a backend írja alá, a secret ott marad). */
+    signUpload: (folder: string) =>
+      request<UploadSignature>("/crm-api/media/sign/", { method: "POST", body: { folder } }),
   };
 }
 
+/**
+ * A backend aláírása egy Cloudinary-feltöltéshez. A `params` minden mezőjét
+ * (pl. folder, timestamp) változatlanul el kell küldeni a fájllal együtt.
+ */
+export type UploadSignature = {
+  cloudName: string;
+  apiKey: string;
+  signature: string;
+  params: Record<string, string>;
+};
+
 export type ApiClient = ReturnType<typeof createApiClient>;
+
+let api: ApiClient | null = null;
+
+/**
+ * Az API-kliens, ha a CRM backenddel fut (VITE_API_URL), különben null.
+ * Ilyenkor bejelentkezés kell, és az adatok a backendre mentődnek.
+ */
+export function getApiClient(): ApiClient | null {
+  if (!api && env.VITE_API_URL) api = createApiClient(env.VITE_API_URL);
+  return api;
+}
 
 export class SyncError extends Error {
   constructor(public failures: ChangeResult[]) {

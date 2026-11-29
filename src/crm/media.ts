@@ -1,10 +1,12 @@
 /*
- * Képfeltöltés. Ha a Cloudinary be van állítva (VITE_CLOUDINARY_* környezeti
- * változók), oda tölt fel közvetlenül a böngészőből (unsigned upload preset);
- * egyébként kicsinyítve a böngésző tárolójába menti (data: URL).
+ * Képfeltöltés, közvetlenül a böngészőből a Cloudinary-re:
+ * - backendes módban (VITE_API_URL) a backend által aláírt kéréssel;
+ * - különben, ha a VITE_CLOUDINARY_* be van állítva, unsigned upload presettel;
+ * - egyébként kicsinyítve a böngésző tárolójába menti (data: URL).
  * Bármely bővítmény használhatja: getImageUploader().upload(file, ...).
  */
 import { env } from "@/src/env";
+import { getApiClient, type UploadSignature } from "./remote";
 
 export type UploadedImage = {
   url: string;
@@ -97,36 +99,77 @@ export function parseCloudinaryResponse(status: number, body: unknown): Uploaded
   };
 }
 
+/** Feltöltés a Cloudinary upload API-ra (XHR a százalékos haladás miatt). */
+function sendToCloudinary(
+  cloudName: string,
+  form: FormData,
+  file: File,
+  { onProgress, signal }: UploadOptions
+): Promise<UploadedImage> {
+  return new Promise<UploadedImage>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", cloudinaryUploadUrl(cloudName));
+    xhr.responseType = "json";
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      try {
+        resolve(parseCloudinaryResponse(xhr.status, xhr.response));
+      } catch (err) {
+        reject(err);
+      }
+    };
+    xhr.onerror = () => reject(new UploadError("network", file.name));
+    xhr.onabort = () => reject(new UploadError("aborted", file.name));
+    signal?.addEventListener("abort", () => xhr.abort());
+    xhr.send(form);
+  });
+}
+
+/** Unsigned feltöltés egy upload presettel (backend nélküli módban). */
 export function cloudinaryUploader(settings: CloudinarySettings): ImageUploader {
   return {
     provider: "cloudinary",
-    upload(file, { folder, onProgress, signal } = {}) {
+    upload(file, options = {}) {
       checkImageFile(file);
       const form = new FormData();
       form.append("file", file);
       form.append("upload_preset", settings.uploadPreset);
-      if (folder) form.append("folder", folder);
+      if (options.folder) form.append("folder", options.folder);
+      return sendToCloudinary(settings.cloudName, form, file, options);
+    },
+  };
+}
 
-      // XHR a feltöltési százalék miatt (a fetch ezt nem adja).
-      return new Promise<UploadedImage>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", cloudinaryUploadUrl(settings.cloudName));
-        xhr.responseType = "json";
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100));
-        };
-        xhr.onload = () => {
-          try {
-            resolve(parseCloudinaryResponse(xhr.status, xhr.response));
-          } catch (err) {
-            reject(err);
-          }
-        };
-        xhr.onerror = () => reject(new UploadError("network", file.name));
-        xhr.onabort = () => reject(new UploadError("aborted", file.name));
-        signal?.addEventListener("abort", () => xhr.abort());
-        xhr.send(form);
-      });
+/** Az aláírt feltöltés űrlapja: a fájl + az aláírt paraméterek változatlanul. */
+export function signedUploadForm(file: Blob, sig: UploadSignature): FormData {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("api_key", sig.apiKey);
+  form.append("signature", sig.signature);
+  for (const [key, value] of Object.entries(sig.params)) form.append(key, value);
+  return form;
+}
+
+/**
+ * Aláírt feltöltés (backendes módban): a backend írja alá a kérést, így nem
+ * kell nyilvános upload preset, és az API secret a szerveren marad.
+ */
+export function signedCloudinaryUploader(
+  sign: (folder: string) => Promise<UploadSignature>
+): ImageUploader {
+  return {
+    provider: "cloudinary",
+    async upload(file, options = {}) {
+      checkImageFile(file);
+      let sig: UploadSignature;
+      try {
+        sig = await sign(options.folder ?? "");
+      } catch (err) {
+        throw new UploadError("rejected", err instanceof Error ? err.message : String(err));
+      }
+      return sendToCloudinary(sig.cloudName, signedUploadForm(file, sig), file, options);
     },
   };
 }
@@ -183,10 +226,15 @@ let uploader: ImageUploader | null = null;
 
 export function getImageUploader(): ImageUploader {
   if (!uploader) {
+    const api = getApiClient();
     const { VITE_CLOUDINARY_CLOUD_NAME: cloudName, VITE_CLOUDINARY_UPLOAD_PRESET: uploadPreset } =
       env;
-    uploader =
-      cloudName && uploadPreset ? cloudinaryUploader({ cloudName, uploadPreset }) : localUploader();
+    // Backendes módban a backend írja alá a feltöltést (nem kell preset).
+    uploader = api
+      ? signedCloudinaryUploader((folder) => api.signUpload(folder))
+      : cloudName && uploadPreset
+        ? cloudinaryUploader({ cloudName, uploadPreset })
+        : localUploader();
   }
   return uploader;
 }

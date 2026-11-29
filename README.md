@@ -439,6 +439,13 @@ ugyfel.hu (weboldal)         ──csak olvas, publikus──▶  API
 
 ## Képfeltöltés (Cloudinary)
 
+**Backendes módban (`VITE_API_URL`) aláírt feltöltés megy:** a CRM a
+`POST /crm-api/media/sign/` végponttól (`{ folder }`) kér aláírást
+(`{ cloudName, apiKey, signature, params }`), és azzal tölt fel közvetlenül
+a Cloudinary-re. Nem kell upload preset és `VITE_CLOUDINARY_*`, az API secret
+a backenden marad, és a backend dönti el, milyen mappába és formátumban
+tölthető fel. Az alábbi unsigned beállítás csak backend nélküli módhoz kell.
+
 A képek (pl. ingatlanfotók) közvetlenül a böngészőből töltődnek fel a
 Cloudinary-re egy **unsigned upload preset** segítségével, titkos kulcs
 nélkül. Ha a Cloudinary nincs beállítva, a képek kicsinyítve a böngészőben

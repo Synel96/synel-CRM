@@ -6,8 +6,7 @@ import type { CrmAddon } from "./addons";
 import type { CrmConfig } from "./config";
 import { createDemoData } from "./seed";
 import * as ops from "./operations";
-import { env } from "@/src/env";
-import { apiAdapter, createApiClient, SyncError, type ApiClient } from "./remote";
+import { apiAdapter, getApiClient, SyncError } from "./remote";
 import { localStorageAdapter, type StorageAdapter } from "./storage";
 import { emptyData, type Collection, type CrmData, type Id, type NewRecord } from "./types";
 
@@ -125,16 +124,8 @@ export function createCrmStore(adapter: StorageAdapter, options: StoreOptions) {
 export type CrmStore = ReturnType<typeof createCrmStore>;
 
 let instance: CrmStore | null = null;
-let api: ApiClient | null = null;
-
-/**
- * Az API-kliens, ha a CRM backenddel fut (VITE_API_URL), különben null.
- * Ilyenkor bejelentkezés kell, és az adatok a backendre mentődnek.
- */
-export function getApiClient(): ApiClient | null {
-  if (!api && env.VITE_API_URL) api = createApiClient(env.VITE_API_URL);
-  return api;
-}
+// Az API-kliens a remote.ts-ben él (a képfeltöltés is használja).
+export { getApiClient };
 
 /** Az alkalmazás egyetlen store-példánya (CSR – csak böngészőben fut). */
 export function getCrmStore(): CrmStore {
