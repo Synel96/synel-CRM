@@ -154,7 +154,11 @@ function LocalizedField({
   const languages = f.languages ?? [];
   const [active, setActive] = useState(languages[0]);
   const key = langKey(f.name, active);
-  const error = errors[key] ?? errors[langKey(f.name, languages[0])];
+  // Az aktív nyelv hibája, különben az első hibás nyelvé (nyelvjelzéssel).
+  const errorLang = errors[key] ? active : languages.find((l) => errors[langKey(f.name, l)]);
+  const error = errorLang
+    ? `${errorLang === active ? "" : `${errorLang.toUpperCase()}: `}${errors[langKey(f.name, errorLang)]}`
+    : undefined;
   const filled = (lang: string) => String(values[langKey(f.name, lang)] ?? "").trim() !== "";
   return (
     <div className={cn("flex flex-col gap-1.5", f.wide && "sm:col-span-2")}>
