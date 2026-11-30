@@ -97,7 +97,11 @@ export function printHtml(html: string) {
     const win = iframe.contentWindow;
     if (!win) return cleanup();
     win.addEventListener("afterprint", cleanup);
-    const ready = iframe.contentDocument?.fonts?.ready ?? Promise.resolve();
+    // Minden betűtípust betöltünk (a böngésző csak a látszó szöveghez kérné le).
+    const fonts = iframe.contentDocument?.fonts;
+    const ready = fonts
+      ? Promise.allSettled([...fonts].map((f) => f.load())).then(() => fonts.ready)
+      : Promise.resolve();
     void ready.then(() => {
       win.focus();
       win.print();
