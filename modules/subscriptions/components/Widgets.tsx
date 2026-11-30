@@ -1,0 +1,141 @@
+import { PlusIcon } from "lucide-react";
+import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { KpiCard, KpiGrid } from "@/components/crm/Page";
+import { formatMoney } from "@/src/crm/i18n";
+import type { Id } from "@/src/crm/types";
+import { st } from "../i18n";
+import { isPaid, isRunning, periodOf, setPaid, stats, subscriptionsOf } from "../logic";
+import { feeLabel } from "../format";
+import type { Subscription } from "../types";
+import { useSubscriptions } from "../useSubscriptions";
+import { SubscriptionSheet, type SubscriptionTarget } from "./SubscriptionSheet";
+
+/** Az aktuális időszak (e havi / idei / egyszeri) „fizetve” pipája. */
+export function ThisPeriodCheckbox({ item }: { item: Subscription }) {
+  const { update } = useSubscriptions();
+  const today = new Date();
+  // Egyszeri tételnél összeg nélkül is jelölhető; rendszeresnél csak díjjal.
+  const hasFee = typeof item.fee === "number" && item.fee > 0;
+  if ((item.billing !== "once" && !hasFee) || !isRunning(item, today)) return null;
+  const period = periodOf(item.billing, today);
+  const paid = isPaid(item, period);
+  return (
+    <label className="flex items-center gap-1.5 text-xs whitespace-nowrap">
+      <input
+        type="checkbox"
+        checked={paid}
+        onChange={(e) => update((d) => setPaid(d, item.id, period, e.target.checked))}
+        className="size-4 accent-(--crm-accent)"
+        aria-label={`${st("paid")}: ${item.name}`}
+      />
+      <span className={paid ? "text-emerald-600" : "text-muted-foreground"}>
+        {paid ? st("paid") : st("unpaid")}
+      </span>
+    </label>
+  );
+}
+
+export function StatusBadge({ item }: { item: Subscription }) {
+  const running = isRunning(item, new Date());
+  if (item.status === "active" && running)
+    return <Badge variant="success">{st("status.active")}</Badge>;
+  return <Badge variant="outline">{st(`status.${item.status}`)}</Badge>;
+}
+
+/** Áttekintés: havi bevétel, aktív szerződések, e havi befizetések. */
+export function SubscriptionsDashboardWidget() {
+  const { subs } = useSubscriptions();
+  const s = stats(subs, new Date());
+  if (subs.subscriptions.length === 0) return null;
+  return (
+    <KpiGrid count={3}>
+      <KpiCard
+        label={st("widget.revenue")}
+        value={formatMoney(s.monthlyRevenue)}
+        href="/subscriptions"
+      />
+      <KpiCard label={st("widget.active")} value={String(s.active)} href="/subscriptions" />
+      <KpiCard
+        label={st("widget.paid")}
+        value={`${s.paidThisPeriod} / ${s.dueThisPeriod}`}
+        tone={s.paidThisPeriod < s.dueThisPeriod ? "danger" : "success"}
+        href="/subscriptions?filter=unpaid"
+      />
+    </KpiGrid>
+  );
+}
+
+/** „Szolgáltatások” szekció a kapcsolat és a cég ablakában. */
+export function ClientSubscriptions({ contactId, companyId }: { contactId?: Id; companyId?: Id }) {
+  const { subs } = useSubscriptions();
+  const [target, setTarget] = useState<SubscriptionTarget | null>(null);
+  const items = subscriptionsOf(subs, { contactId, companyId });
+  return (
+    <section className="flex flex-col gap-2 border-t pt-4">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold">
+          {st("panelTitle")}{" "}
+          <span className="text-muted-foreground font-normal">({items.length})</span>
+        </h3>
+        <span className="flex flex-wrap gap-1.5">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              setTarget({
+                mode: "new",
+                defaults: { contactId: contactId ?? null, companyId: companyId ?? null },
+              })
+            }
+          >
+            <PlusIcon /> {st("new")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              setTarget({
+                mode: "new",
+                defaults: {
+                  contactId: contactId ?? null,
+                  companyId: companyId ?? null,
+                  billing: "once",
+                },
+              })
+            }
+          >
+            <PlusIcon /> {st("newOneOff")}
+          </Button>
+        </span>
+      </div>
+      {items.length > 0 && (
+        <ul className="flex flex-col divide-y text-sm">
+          {items.map((s) => (
+            <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
+              <button
+                type="button"
+                onClick={() => setTarget({ mode: "edit", id: s.id })}
+                className="min-w-0 flex-1 truncate text-left hover:text-(--crm-accent) hover:underline"
+              >
+                {s.name}
+              </button>
+              <span className="tabular-nums">{feeLabel(s)}</span>
+              <ThisPeriodCheckbox item={s} />
+              <StatusBadge item={s} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <SubscriptionSheet target={target} onClose={() => setTarget(null)} />
+    </section>
+  );
+}
+
+export const ContactSubscriptions = ({ contactId }: { contactId: Id }) => (
+  <ClientSubscriptions contactId={contactId} />
+);
+export const CompanySubscriptions = ({ companyId }: { companyId: Id }) => (
+  <ClientSubscriptions companyId={companyId} />
+);

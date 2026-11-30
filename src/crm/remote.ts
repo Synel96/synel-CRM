@@ -238,8 +238,17 @@ export function createApiClient(baseUrl: string, fetchImpl: typeof fetch = (...a
         body: { changes },
       }).then((r) => r.results ?? []),
     /** Aláírt Cloudinary-feltöltés (a backend írja alá, a secret ott marad). */
-    signUpload: (folder: string) =>
-      request<UploadSignature>("/crm-api/media/sign/", { method: "POST", body: { folder } }),
+    signUpload: (folder: string, kind: "image" | "document" = "image") =>
+      request<UploadSignature>("/crm-api/media/sign/", {
+        method: "POST",
+        body: { folder, kind },
+      }),
+    /** Rövid ideig érvényes letöltési link egy privát dokumentumhoz. */
+    documentUrl: (publicId: string) =>
+      request<{ url: string }>("/crm-api/media/document-url/", {
+        method: "POST",
+        body: { publicId },
+      }).then((r) => r.url),
   };
 }
 
@@ -252,6 +261,8 @@ export type UploadSignature = {
   apiKey: string;
   signature: string;
   params: Record<string, string>;
+  /** "image" (alapértelmezés) vagy "raw" (dokumentumok). */
+  resourceType?: "image" | "raw";
 };
 
 export type ApiClient = ReturnType<typeof createApiClient>;
