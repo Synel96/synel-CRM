@@ -109,11 +109,11 @@ export function KpiCard({
           <span
             aria-hidden
             className={cn(
-              "hidden size-7 shrink-0 items-center justify-center rounded-lg @[7.5rem]:flex @[12rem]:size-8",
+              "flex size-6 shrink-0 items-center justify-center rounded-md @[9rem]:size-7 @[9rem]:rounded-lg @[12rem]:size-8",
               TONES[tone]
             )}
           >
-            <Icon className="size-3.5 @[12rem]:size-4" />
+            <Icon className="size-3 @[9rem]:size-3.5 @[12rem]:size-4" />
           </span>
         )}
       </div>
