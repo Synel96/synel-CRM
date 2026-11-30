@@ -14,6 +14,8 @@ import type { CrmData } from "@/src/crm/types";
 import { dt, type DocKey } from "./i18n";
 import {
   defaultValues,
+  mergeProvider,
+  normalizeProvider,
   documentHtml,
   documentVariables,
   fillPlaceholders,
@@ -21,21 +23,24 @@ import {
   parseLetterhead,
   type Formatters,
 } from "./logic";
+import { PROVIDER_KEYS, type DocumentsData } from "./types";
 import type { CrmDocument, DocTemplate, Provider, TemplateField } from "./types";
 
 const settings = () => (crmConfig.addonSettings.documents ?? {}) as Record<string, unknown>;
 
 export const letterhead = () => parseLetterhead(settings().letterhead, crmConfig.brand.name);
 
-export function provider(): Provider {
-  const raw = settings().provider;
-  if (!raw || typeof raw !== "object") return {};
-  return Object.fromEntries(
-    Object.entries(raw as Record<string, unknown>)
-      .filter(([, v]) => typeof v === "string" || typeof v === "number")
-      .map(([k, v]) => [k, String(v)])
-  );
-}
+/** A config alapértékei (opcionális; a CRM-ben megadottak felülírják). */
+export const configProvider = (): Provider => normalizeProvider(settings().provider);
+
+/** A kiállító adatai: config + a CRM-ben megadottak. */
+export const provider = (data: DocumentsData): Provider =>
+  mergeProvider(configProvider(), data.provider);
+
+/** A kiállító szerkeszthető mezői: az alapkulcsok + a config sajátjai. */
+export const providerKeys = (): string[] => [
+  ...new Set([...PROVIDER_KEYS, ...Object.keys(configProvider())]),
+];
 
 let builtInCache: DocTemplate[] | null = null;
 export function builtInTemplates(): DocTemplate[] {
@@ -54,6 +59,10 @@ export const formatters: Formatters = {
   money: formatMoney,
   contactName: (c) => contactName(c, crmConfig.locale),
 };
+
+/** A kiállító egy mezőjének felirata (ismeretlen kulcsnál maga a kulcs). */
+export const providerLabel = (key: string) =>
+  (PROVIDER_KEYS as readonly string[]).includes(key) ? dt(`provider.${key}` as DocKey) : key;
 
 /** A beépített változók (a szerkesztő súgójához), csoportonként. */
 export function variableCatalog(fields: TemplateField[]) {
@@ -86,7 +95,7 @@ export function variableCatalog(fields: TemplateField[]) {
     { group: dt("group.deal"), vars: builtIn(["deal.title", "deal.value"]) },
     {
       group: dt("group.provider"),
-      vars: Object.keys(provider()).map((k) => ({ key: `provider.${k}`, label: provider()[k] })),
+      vars: providerKeys().map((k) => ({ key: `provider.${k}`, label: providerLabel(k) })),
     },
     { group: dt("group.fields"), vars: fields.map((f) => ({ key: f.key, label: f.label })) },
   ].filter((g) => g.vars.length > 0);
@@ -97,13 +106,16 @@ export function variableLabel(fields: TemplateField[]) {
   const labels = new Map(
     variableCatalog(fields).flatMap((g) => g.vars.map((v) => [v.key, v.label] as const))
   );
-  // A kiállító adatainál a „label” maga az érték – ott a kulcs a beszédesebb.
-  return (key: string) => (key.startsWith("provider.") ? key : (labels.get(key) ?? key));
+  return (key: string) => labels.get(key) ?? key;
 }
 
 /** A dokumentum teljes, nyomtatható HTML-je. */
-export async function renderDocument(doc: CrmDocument, core: CrmData): Promise<string> {
-  const vars = documentVariables(doc, core, provider(), formatters);
+export async function renderDocument(
+  doc: CrmDocument,
+  core: CrmData,
+  data: DocumentsData
+): Promise<string> {
+  const vars = documentVariables(doc, core, provider(data), formatters);
   const label = variableLabel(doc.fields);
   const fill = (s: string) => fillPlaceholders(s, vars, label);
   const bodyHtml = await renderMarkdown(fill(doc.body));

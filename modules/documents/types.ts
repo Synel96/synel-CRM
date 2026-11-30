@@ -64,6 +64,11 @@ export interface DocumentsData {
   /** Saját sablonok és az alapsablonok átírt változatai (azonos azonosítóval). */
   templates: DocTemplate[];
   documents: CrmDocument[];
+  /**
+   * A kiállító (saját cég) adatai, a CRM-ben szerkesztve – így az adószám,
+   * bankszámla stb. az adatbázisban van, nem a (nyilvános) kódban.
+   */
+  provider: Provider;
 }
 
 /** A nyomtatott fejléc beállításai (crm.config → addonSettings.documents.letterhead). */
@@ -87,3 +92,16 @@ export interface Letterhead {
 
 /** A kiállító (saját cég) adatai: {{provider.name}} stb. */
 export type Provider = Record<string, string>;
+
+/** A kiállító szerkeszthető mezői (a config `provider` kulcsai is hozzájönnek). */
+export const PROVIDER_KEYS = [
+  "name",
+  "shortName",
+  "address",
+  "taxNumber",
+  "registrationNumber",
+  "bankAccount",
+  "email",
+  "phone",
+  "website",
+] as const;

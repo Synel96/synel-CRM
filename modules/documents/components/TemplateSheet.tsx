@@ -62,7 +62,7 @@ function TemplateEditor({
   onDuplicate: (from: TemplateInput) => void;
   onDirty: (dirty: boolean) => void;
 }) {
-  const { data, update } = useDocuments();
+  const { data, docs, update } = useDocuments();
   const [draft, setDraft] = useState(initial);
   const [tab, setTab] = useState<Tab>("text");
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
@@ -72,7 +72,7 @@ function TemplateEditor({
     const now = new Date().toISOString();
     return templateAsDocument({ ...draft, id: id ?? "new", createdAt: now, updatedAt: now });
   }, [draft, id]);
-  const html = useDocumentHtml(previewDoc, data, tab === "preview");
+  const html = useDocumentHtml(previewDoc, data, docs, tab === "preview");
 
   return (
     <div className="flex flex-col gap-5 px-4 pb-6">

@@ -1,4 +1,4 @@
-import { PlusIcon } from "lucide-react";
+import { BuildingIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { usePageContext } from "vike-react/usePageContext";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ import { formatDate, t } from "@/src/crm/i18n";
 import { matchesQuery } from "@/src/crm/operations";
 import { Tabs } from "../../components/Editors";
 import { DocumentSheet, type DocumentTarget } from "../../components/DocumentSheet";
+import { ProviderSheet } from "../../components/ProviderSheet";
 import { TemplateSheet, type TemplateTarget } from "../../components/TemplateSheet";
 import { clientLabel, DocStatusBadge } from "../../components/Widgets";
 import { dt } from "../../i18n";
@@ -31,6 +32,7 @@ export default function Page() {
     prefill: ["companyId", "contactId", "dealId", "templateId"],
   });
   const [template, setTemplate] = useState<TemplateTarget | null>(null);
+  const [providerOpen, setProviderOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"" | DocKind>("");
   const templates = allTemplates(docs, builtInTemplates());
@@ -84,9 +86,14 @@ export default function Page() {
             <PlusIcon /> {dt("newDocument")}
           </Button>
         ) : (
-          <Button className={accentButton} onClick={() => setTemplate({ mode: "new" })}>
-            <PlusIcon /> {dt("newTemplate")}
-          </Button>
+          <>
+            <Button variant="outline" onClick={() => setProviderOpen(true)}>
+              <BuildingIcon /> {dt("provider")}
+            </Button>
+            <Button className={accentButton} onClick={() => setTemplate({ mode: "new" })}>
+              <PlusIcon /> {dt("newTemplate")}
+            </Button>
+          </>
         )
       }
     >
@@ -145,6 +152,7 @@ export default function Page() {
         />
       )}
       <DocumentSheet target={target} onTarget={setTarget} />
+      <ProviderSheet open={providerOpen} onClose={() => setProviderOpen(false)} />
       <TemplateSheet
         target={template}
         onTarget={setTemplate}

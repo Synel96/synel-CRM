@@ -7,6 +7,7 @@ import {
   documentsOf,
   documentVariables,
   fillPlaceholders,
+  mergeProvider,
   normalizeDocuments,
   onCoreRemove,
   parseBuiltIns,
@@ -129,6 +130,16 @@ describe("dokumentumok", () => {
     data = onCoreRemove(data, "companies", "co1");
     expect(data.documents[0].companyId).toBeNull();
     expect(data.documents[0].dealId).toBe("d1");
+  });
+
+  it("kiállító: a CRM-ben megadott felülírja a config értékét, az üres nem", () => {
+    expect(mergeProvider({ name: "A", email: "a@x" }, { name: "B", email: " " })).toEqual({
+      name: "B",
+      email: "a@x",
+    });
+    expect(normalizeDocuments({ provider: { taxNumber: 123, bad: {} } }).provider).toEqual({
+      taxNumber: "123",
+    });
   });
 
   it("normalizálás: hiányzó mezők pótlása", () => {

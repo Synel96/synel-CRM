@@ -1,22 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import type { CrmData } from "@/src/crm/types";
 import { renderDocument } from "../settings";
-import type { CrmDocument } from "../types";
+import type { CrmDocument, DocumentsData } from "../types";
 
 /** A dokumentum nyomtatható HTML-je (kis késleltetéssel, gépelés közben ne fusson folyton). */
-export function useDocumentHtml(doc: CrmDocument | null, core: CrmData, enabled = true) {
+export function useDocumentHtml(
+  doc: CrmDocument | null,
+  core: CrmData,
+  data: DocumentsData,
+  enabled = true
+) {
   const [html, setHtml] = useState<string | null>(null);
   useEffect(() => {
     if (!doc || !enabled) return;
     let alive = true;
     const timer = setTimeout(() => {
-      void renderDocument(doc, core).then((out) => alive && setHtml(out));
+      void renderDocument(doc, core, data).then((out) => alive && setHtml(out));
     }, 250);
     return () => {
       alive = false;
       clearTimeout(timer);
     };
-  }, [doc, core, enabled]);
+  }, [doc, core, data, enabled]);
   return html;
 }
 

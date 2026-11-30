@@ -19,7 +19,7 @@ import {
   type TemplateField,
 } from "./types";
 
-export const emptyDocuments = (): DocumentsData => ({ templates: [], documents: [] });
+export const emptyDocuments = (): DocumentsData => ({ templates: [], documents: [], provider: {} });
 
 const str = (v: unknown, fallback = "") => (typeof v === "string" ? v : fallback);
 const oneOf = <T extends string>(v: unknown, list: readonly T[], fallback: T): T =>
@@ -64,6 +64,7 @@ export function normalizeDocuments(raw: unknown): DocumentsData {
   const templates = Array.isArray(v.templates) ? v.templates : [];
   const documents = Array.isArray(v.documents) ? v.documents : [];
   return {
+    provider: normalizeProvider(v.provider),
     templates: templates.map((t) => normalizeTemplate(t)),
     documents: documents.map((d) => {
       const base = normalizeTemplate(d);
@@ -90,6 +91,27 @@ export function normalizeDocuments(raw: unknown): DocumentsData {
     }),
   };
 }
+
+/** Szöveges kulcs–érték párok (a számok szöveggé alakulnak, a többi kimarad). */
+export function normalizeProvider(raw: unknown): Provider {
+  if (!raw || typeof raw !== "object") return {};
+  return Object.fromEntries(
+    Object.entries(raw as Record<string, unknown>)
+      .filter(([, v]) => typeof v === "string" || typeof v === "number")
+      .map(([k, v]) => [k, String(v)])
+  );
+}
+
+/** A CRM-ben megadott adatok felülírják a config alapértékeit (az üresek nem). */
+export const mergeProvider = (base: Provider, own: Provider): Provider => ({
+  ...base,
+  ...Object.fromEntries(Object.entries(own).filter(([, v]) => v.trim() !== "")),
+});
+
+export const setProvider = (data: DocumentsData, provider: Provider): DocumentsData => ({
+  ...data,
+  provider: normalizeProvider(provider),
+});
 
 // ─── Sablonok ──────────────────────────────────────────────────────────
 
@@ -479,6 +501,7 @@ td { padding: 1.8mm 3mm; border-bottom: 0.3mm solid #e4e6ee; vertical-align: top
 td strong { white-space: nowrap; font-size: 11pt; }
 td del, td s { display: block; color: #8a90a6; font-weight: 400; font-size: 9pt; }
 table.plain td, table.plain th { border: 0; padding: 0.6mm 3mm 0.6mm 0; }
+table.plain td:first-child { color: #6a7088; white-space: nowrap; width: 1%; padding-right: 6mm; }
 blockquote { margin: 0 0 4mm; font-size: 11pt; background: #fff7ec; border-left: 1.2mm solid ${lh.gradient[0]}; padding: 3mm 5mm; border-radius: 1.5mm; }
 blockquote p { margin: 0; }
 .box { margin: 2mm 0; padding: 2.5mm 4mm; border-radius: 1.5mm; background: #f4f5f9; border-left: 1.2mm solid #c5c9d6; }
