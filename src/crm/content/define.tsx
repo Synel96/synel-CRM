@@ -47,6 +47,8 @@ export function defineContentAddon(def: ContentTypeDef): CrmAddon {
       : undefined,
     relatedLabel: (data, ref) =>
       ref.type === def.entity ? data.items.find((i) => i.id === ref.id)?.title : undefined,
+    relatedHref: (ref) =>
+      ref.type === def.entity ? `/${def.addonId}?id=${encodeURIComponent(ref.id)}` : undefined,
     summary: (data) => [{ label: def.labels().plural, count: contentCounts(data).total }],
     DashboardWidget: () => <ContentDashboardCard def={def} />,
     ContactPanel: def.ContactPanel,

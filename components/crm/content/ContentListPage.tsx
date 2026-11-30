@@ -1,6 +1,5 @@
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, StarIcon } from "lucide-react";
 import { useState } from "react";
-import { usePageContext } from "vike-react/usePageContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
@@ -18,17 +17,15 @@ import {
 import type { ContentTypeDef } from "@/src/crm/content/types";
 import { formatDateTime, navLabel, t } from "@/src/crm/i18n";
 import { matchesQuery } from "@/src/crm/operations";
+import { useUrlTarget } from "../useUrlTarget";
 import { ContentSheet, type ContentTarget } from "./ContentSheet";
 import { useContent } from "./useContent";
 
 /** Egy tartalomtípus listaoldala (a bővítmény +Page.tsx-e csak ezt rendereli). */
 export function ContentListPage({ def }: { def: ContentTypeDef }) {
   const { data, content, update } = useContent(def);
-  const { urlParsed } = usePageContext();
   const labels = def.labels();
-  const [target, setTarget] = useState<ContentTarget | null>(() =>
-    urlParsed.search.id ? { mode: "edit", id: urlParsed.search.id } : null
-  );
+  const [target, setTarget] = useUrlTarget<ContentTarget>();
   const [query, setQuery] = useState("");
   const [status, setStatusFilter] = useState("");
   const [group, setGroup] = useState("");

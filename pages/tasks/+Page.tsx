@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EntitySheet, type SheetTarget } from "@/components/crm/EntitySheet";
+import { useUrlTarget } from "@/components/crm/useUrlTarget";
+
 import { CrmPage, EmptyState, accentButton } from "@/components/crm/Page";
 import { cn } from "@/lib/utils";
 import { formatDate, t } from "@/src/crm/i18n";
@@ -19,7 +21,7 @@ const PRIORITY_VARIANT = { high: "danger", normal: "outline", low: "default" } a
 export default function Page() {
   const { data, store } = useCrm();
   const [quickTitle, setQuickTitle] = useState("");
-  const [target, setTarget] = useState<SheetTarget | null>(null);
+  const [target, setTarget] = useUrlTarget<SheetTarget>();
 
   const grouped = new Map<TaskBucket, Task[]>(BUCKETS.map((b) => [b, []]));
   for (const task of data.tasks) grouped.get(taskBucket(task))!.push(task);

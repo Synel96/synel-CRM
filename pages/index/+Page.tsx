@@ -27,7 +27,8 @@ import {
 import { formatDate, formatDateTime, formatMoney, groupLabel, t } from "@/src/crm/i18n";
 import { addonsInGroup } from "@/src/crm/nav";
 import { pipelineSummary, taskBucket } from "@/src/crm/operations";
-import { relatedLabel } from "@/src/crm/related";
+import { relatedHref, relatedLabel } from "@/src/crm/related";
+import { recordHref } from "@/components/crm/useUrlTarget";
 import { useCrm } from "@/src/crm/store";
 
 function SectionTitle({ children, className }: { children: string; className?: string }) {
@@ -72,6 +73,18 @@ function kpiLabel(id: KpiId): string {
 
 const MONEY_KPIS: KpiId[] = ["pipelineValue", "weightedValue", "wonThisMonth"];
 
+/** Hova visz a KPI-doboz kattintásra. */
+const KPI_HREF: Record<KpiId, string> = {
+  contacts: "/contacts",
+  openDeals: "/deals",
+  pipelineValue: "/deals",
+  weightedValue: "/deals",
+  wonThisMonth: "/deals",
+  overdueTasks: "/tasks",
+  upcomingDeals: "/deals",
+  upcomingSum: "/deals",
+};
+
 const KPI_ICONS: Record<KpiId, LucideIcon> = {
   contacts: UsersIcon,
   openDeals: BriefcaseIcon,
@@ -100,6 +113,7 @@ export default function Page() {
           label={kpiLabel(id)}
           value={MONEY_KPIS.includes(id) ? formatMoney(values[id]) : String(values[id])}
           icon={KPI_ICONS[id]}
+          href={KPI_HREF[id]}
           tone={
             id === "overdueTasks"
               ? values[id] > 0
@@ -191,27 +205,29 @@ function PipelineCard({ className, title }: { className?: string; title: string 
       <CardTitle>{title}</CardTitle>
       <ul className="flex flex-col gap-2.5">
         {summary.map(({ stage, count, total }) => (
-          <li
-            key={stage.id}
-            className="grid grid-cols-[7rem_1fr] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[11rem_1fr_10rem]"
-          >
-            <span className="truncate">{stage.label}</span>
-            <span className="bg-muted h-2 overflow-hidden rounded-full">
-              <span
-                className={cn(
-                  "block h-full rounded-full transition-[width] duration-500",
-                  stage.kind === "lost"
-                    ? "bg-muted-foreground/40"
-                    : stage.kind === "won"
-                      ? "bg-emerald-500"
-                      : "bg-(--crm-accent)"
-                )}
-                style={{ width: `${(total / maxTotal) * 100}%` }}
-              />
-            </span>
-            <span className="text-muted-foreground col-start-2 tabular-nums sm:col-start-auto sm:text-right">
-              {count} · {formatMoney(total)}
-            </span>
+          <li key={stage.id}>
+            <a
+              href="/deals"
+              className="hover:bg-muted/60 -mx-2 grid grid-cols-[7rem_1fr] items-center gap-x-3 gap-y-1 rounded-lg px-2 py-1 text-sm sm:grid-cols-[11rem_1fr_10rem]"
+            >
+              <span className="truncate">{stage.label}</span>
+              <span className="bg-muted h-2 overflow-hidden rounded-full">
+                <span
+                  className={cn(
+                    "block h-full rounded-full transition-[width] duration-500",
+                    stage.kind === "lost"
+                      ? "bg-muted-foreground/40"
+                      : stage.kind === "won"
+                        ? "bg-emerald-500"
+                        : "bg-(--crm-accent)"
+                  )}
+                  style={{ width: `${(total / maxTotal) * 100}%` }}
+                />
+              </span>
+              <span className="text-muted-foreground col-start-2 tabular-nums sm:col-start-auto sm:text-right">
+                {count} · {formatMoney(total)}
+              </span>
+            </a>
           </li>
         ))}
       </ul>
@@ -241,7 +257,10 @@ function UpcomingDealsCard({ className, title }: { className?: string; title: st
                 <Badge variant="accent" className="tabular-nums">
                   {formatDate(String(d.custom[dealDateField!] ?? ""))}
                 </Badge>
-                <a href="/deals" className="min-w-0 flex-1 truncate hover:underline">
+                <a
+                  href={recordHref("/deals", d.id)}
+                  className="min-w-0 flex-1 truncate hover:underline"
+                >
                   {d.title}
                 </a>
                 {typeof sum === "number" && sumLabel && (
@@ -278,7 +297,7 @@ function TasksCard({ className }: { className?: string }) {
         <ul className="flex flex-col divide-y">
           {upcoming.map((task) => (
             <li key={task.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-              <a href="/tasks" className="truncate hover:underline">
+              <a href={recordHref("/tasks", task.id)} className="truncate hover:underline">
                 {task.title}
               </a>
               <Badge variant={taskBucket(task) === "overdue" ? "danger" : "outline"}>
@@ -302,14 +321,32 @@ function ActivityCard({ className }: { className?: string }) {
         <EmptyState />
       ) : (
         <ul className="flex flex-col divide-y">
-          {recent.map((a) => (
-            <li key={a.id} className="flex flex-col gap-0.5 py-2 text-sm">
-              <span className="text-muted-foreground text-xs">
-                {t(`activity.${a.kind}`)} · {relatedLabel(data, a.related)} · {formatDateTime(a.at)}
-              </span>
-              <span className="line-clamp-2">{a.body}</span>
-            </li>
-          ))}
+          {recent.map((a) => {
+            const href = relatedHref(a.related);
+            const body = (
+              <>
+                <span className="text-muted-foreground text-xs">
+                  {t(`activity.${a.kind}`)} · {relatedLabel(data, a.related)} ·{" "}
+                  {formatDateTime(a.at)}
+                </span>
+                <span className="line-clamp-2">{a.body}</span>
+              </>
+            );
+            return (
+              <li key={a.id} className="text-sm">
+                {href ? (
+                  <a
+                    href={href}
+                    className="hover:bg-muted/60 -mx-2 flex flex-col gap-0.5 rounded-lg px-2 py-2"
+                  >
+                    {body}
+                  </a>
+                ) : (
+                  <span className="flex flex-col gap-0.5 py-2">{body}</span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </Card>

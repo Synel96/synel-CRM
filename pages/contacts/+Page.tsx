@@ -7,6 +7,8 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { ActivityLog } from "@/components/crm/ActivityLog";
 import { DataTable, type Column } from "@/components/crm/DataTable";
 import { EntitySheet, type SheetTarget } from "@/components/crm/EntitySheet";
+import { useUrlTarget } from "@/components/crm/useUrlTarget";
+
 import { CrmPage, accentButton } from "@/components/crm/Page";
 import { customColumns } from "@/components/crm/customColumns";
 import { activeAddons } from "@/src/crm/addon-registry";
@@ -19,7 +21,7 @@ export default function Page() {
   const { data } = useCrm();
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
-  const [target, setTarget] = useState<SheetTarget | null>(null);
+  const [target, setTarget] = useUrlTarget<SheetTarget>();
   const companyName = (id: string | null) => data.companies.find((c) => c.id === id)?.name ?? "";
   const name = (c: Contact) => contactName(c, crmConfig.locale);
 

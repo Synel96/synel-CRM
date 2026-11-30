@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { ActivityLog } from "@/components/crm/ActivityLog";
 import { DataTable, type Column } from "@/components/crm/DataTable";
 import { EntitySheet, type SheetTarget } from "@/components/crm/EntitySheet";
+import { useUrlTarget } from "@/components/crm/useUrlTarget";
+
 import { CrmPage, accentButton } from "@/components/crm/Page";
 import { customColumns } from "@/components/crm/customColumns";
 import { formatMoney, t } from "@/src/crm/i18n";
@@ -16,7 +18,7 @@ import type { Company } from "@/src/crm/types";
 export default function Page() {
   const { data } = useCrm();
   const [query, setQuery] = useState("");
-  const [target, setTarget] = useState<SheetTarget | null>(null);
+  const [target, setTarget] = useUrlTarget<SheetTarget>();
 
   const rows = data.companies
     .filter((c) => matchesQuery(query, c.name, c.industry, c.email, c.address))
