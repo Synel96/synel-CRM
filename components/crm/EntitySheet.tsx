@@ -12,7 +12,11 @@ import { fieldsFor, fromFormValues, toFormValues } from "@/src/crm/fields";
 import { t } from "@/src/crm/i18n";
 import { useCrm } from "@/src/crm/store";
 import type { Collection, Id, NewRecord, RecordOf } from "@/src/crm/types";
+import { PencilIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { activeAddons } from "@/src/crm/addon-registry";
 import { RecordForm } from "./RecordForm";
+import { RecordStats, RecordView, type RecordStat } from "./RecordView";
 
 export type SheetTarget =
   | { mode: "new"; defaults?: Record<string, unknown> }
@@ -26,6 +30,15 @@ type Props<C extends Collection> = {
   title: (record: RecordOf<C> | null) => string;
   /** Plusz tartalom a szerkesztett rekordhoz (pl. tevékenységek). */
   children?: (record: RecordOf<C>) => ReactNode;
+  /** Számok az áttekintő nézet tetején (pl. „3 kapcsolat”). */
+  stats?: (record: RecordOf<C>) => RecordStat[];
+};
+
+/** Melyik hivatkozástípus tartozik a gyűjteményhez (a bővítmények számaihoz). */
+const REF_TYPE: Partial<Record<Collection, string>> = {
+  contacts: "contact",
+  companies: "company",
+  deals: "deal",
 };
 
 export function EntitySheet<C extends Collection>({
@@ -35,12 +48,16 @@ export function EntitySheet<C extends Collection>({
   onClose,
   title,
   children,
+  stats,
 }: Props<C>) {
   const { data, store } = useCrm();
   // Bezáráskor a tartalom a kicsúszó animáció végéig látható marad.
   const [lastTarget, setLastTarget] = useState(target);
   if (target !== null && target !== lastTarget) setLastTarget(target);
   const active = target ?? lastTarget;
+  // Meglévő rekordnál először az áttekintés nyílik; a szerkesztés külön gombbal.
+  const [editing, setEditing] = useState<SheetTarget | null>(null);
+  const isEditing = editing !== null && editing === active;
 
   const records = data[collection] as RecordOf<C>[];
   const record = active?.mode === "edit" ? (records.find((r) => r.id === active.id) ?? null) : null;
@@ -55,13 +72,38 @@ export function EntitySheet<C extends Collection>({
           <SheetTitle>{title(record)}</SheetTitle>
           <SheetDescription className="sr-only">{t("common.details")}</SheetDescription>
         </SheetHeader>
-        {source && (
+        {record && !isEditing && (
+          <div className="flex flex-col gap-6 px-4 pb-6">
+            <RecordStats
+              stats={[
+                ...(stats?.(record) ?? []),
+                ...activeAddons().flatMap((a) => {
+                  const type = REF_TYPE[collection];
+                  return type && a.recordStats
+                    ? a.recordStats(data.addons[a.id] ?? a.emptyData(), data, {
+                        type,
+                        id: record.id,
+                      })
+                    : [];
+                }),
+              ]}
+            />
+            <RecordView fields={fields} record={record as unknown as Record<string, unknown>} />
+            <div>
+              <Button variant="outline" size="sm" onClick={() => setEditing(active)}>
+                <PencilIcon /> {t("common.edit")}
+              </Button>
+            </div>
+            {children?.(record)}
+          </div>
+        )}
+        {source && (!record || isEditing) && (
           <div className="flex flex-col gap-6 px-4 pb-6">
             <RecordForm
               key={record?.id ?? "new"}
               fields={fields}
               initialValues={toFormValues(source as Record<string, unknown>, fields)}
-              onCancel={onClose}
+              onCancel={record ? () => setEditing(null) : onClose}
               onDelete={
                 record
                   ? () => {
@@ -92,10 +134,11 @@ export function EntitySheet<C extends Collection>({
                     ...patch,
                   } as NewRecord<C>);
                 }
-                onClose();
+                // Meglévőnél vissza az áttekintéshez, újnál bezárás.
+                if (record) setEditing(null);
+                else onClose();
               }}
             />
-            {record && children?.(record)}
           </div>
         )}
       </SheetContent>

@@ -14,6 +14,7 @@ import { customColumns } from "@/components/crm/customColumns";
 import { activeAddons } from "@/src/crm/addon-registry";
 import { t } from "@/src/crm/i18n";
 import { contactName, matchesQuery } from "@/src/crm/operations";
+import { contactStats } from "@/src/crm/recordStats";
 import { useCrm } from "@/src/crm/store";
 import type { Contact } from "@/src/crm/types";
 
@@ -103,6 +104,7 @@ export default function Page() {
 
       <EntitySheet
         entity="contact"
+        stats={(c) => contactStats(data, crmConfig, c.id)}
         collection="contacts"
         target={target}
         onClose={() => setTarget(null)}

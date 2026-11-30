@@ -60,6 +60,11 @@ export interface CrmAddon<D = unknown> {
 
   /** Widget az Áttekintés oldalra. */
   DashboardWidget?: ComponentType;
+  /**
+   * Számok egy kapcsolat / cég / üzlet áttekintő nézetének tetejére
+   * (pl. „2 aktív szolgáltatás”). Csak a 0-nál nagyobbak jelennek meg.
+   */
+  recordStats?: (data: D, core: CrmData, ref: RelatedRef) => { label: string; count: number }[];
   /** Panel a kapcsolat szerkesztőjében (pl. a kapcsolat ingatlanai). */
   ContactPanel?: ComponentType<{ contactId: Id }>;
   /** Panel a cég szerkesztőjében (pl. a cég szerződései). */

@@ -56,6 +56,9 @@ const hu = {
   "billing.badFile": "Nem támogatott fájltípus vagy túl nagy fájl.",
   "billing.openError": "A dokumentum nem nyitható meg.",
 
+  "stats.openDeals": "Nyitott",
+  "stats.openTasks": "Nyitott feladatok",
+
   "common.new": "Új",
   "common.save": "Mentés",
   "common.cancel": "Mégse",
@@ -308,6 +311,9 @@ const en: Record<MessageKey, string> = {
   "billing.uploadError": "Upload failed:",
   "billing.badFile": "Unsupported file type or file too large.",
   "billing.openError": "The document cannot be opened.",
+
+  "stats.openDeals": "Open",
+  "stats.openTasks": "Open tasks",
 
   "common.new": "New",
   "common.save": "Save",

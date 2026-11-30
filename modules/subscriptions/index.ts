@@ -23,7 +23,9 @@ import {
   onCoreRemove,
   receivedByMonth,
   stats,
+  subscriptionsOf,
 } from "./logic";
+import { isPaid, isRunning, periodOf } from "@/src/crm/billing";
 import { monthLabel } from "./format";
 import { ADDON_ID, type SubscriptionsData } from "./types";
 
@@ -69,6 +71,27 @@ export default defineAddon<SubscriptionsData>({
           { id: "paid", label: st("paid"), values: fees.paid },
           { id: "unpaid", label: st("widget.outstanding"), values: fees.unpaid },
         ],
+      },
+    ];
+  },
+  recordStats: (data, _core, ref) => {
+    const today = new Date();
+    const list = subscriptionsOf(data, {
+      contactId: ref.type === "contact" ? ref.id : undefined,
+      companyId: ref.type === "company" ? ref.id : undefined,
+    });
+    if (ref.type !== "contact" && ref.type !== "company") return [];
+    return [
+      { label: st("stats.active"), count: list.filter((s) => isRunning(s, today)).length },
+      {
+        label: st("widget.outstanding"),
+        count: list.filter(
+          (s) =>
+            isRunning(s, today) &&
+            typeof s.fee === "number" &&
+            s.fee > 0 &&
+            !isPaid(s, periodOf(s.billing, today))
+        ).length,
       },
     ];
   },

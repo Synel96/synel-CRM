@@ -7,6 +7,7 @@
  * Beállítás: addonSettings: { expenses: { categories: [...], presets: [...] } }
  */
 import { ReceiptIcon } from "lucide-react";
+import { isRunning } from "@/src/crm/billing";
 import { defineAddon } from "@/src/crm/addons";
 import { CompanyExpenses, ContactExpenses, ExpensesDashboardWidget } from "./components/Widgets";
 import { xt } from "./i18n";
@@ -15,6 +16,7 @@ import {
   emptyExpenses,
   expensesByMonth,
   expenseStats,
+  expensesOf,
   normalizeExpenses,
   onCoreRemove,
 } from "./logic";
@@ -58,6 +60,18 @@ export default defineAddon<ExpensesData>({
       },
     ];
   },
+  recordStats: (data, _core, ref) =>
+    ref.type === "contact" || ref.type === "company"
+      ? [
+          {
+            label: xt("widget.active"),
+            count: expensesOf(data, {
+              contactId: ref.type === "contact" ? ref.id : undefined,
+              companyId: ref.type === "company" ? ref.id : undefined,
+            }).filter((e) => isRunning(e, new Date())).length,
+          },
+        ]
+      : [],
   DashboardWidget: ExpensesDashboardWidget,
   ContactPanel: ContactExpenses,
   CompanyPanel: CompanyExpenses,

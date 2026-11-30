@@ -13,6 +13,7 @@ import { customColumns } from "@/components/crm/customColumns";
 import { formatMoney, t } from "@/src/crm/i18n";
 import { contactName, matchesQuery } from "@/src/crm/operations";
 import { activeAddons } from "@/src/crm/addon-registry";
+import { companyStats } from "@/src/crm/recordStats";
 import { useCrm } from "@/src/crm/store";
 import type { Company } from "@/src/crm/types";
 
@@ -66,6 +67,7 @@ export default function Page() {
       />
       <EntitySheet
         entity="company"
+        stats={(c) => companyStats(data, crmConfig, c.id)}
         collection="companies"
         target={target}
         onClose={() => setTarget(null)}
