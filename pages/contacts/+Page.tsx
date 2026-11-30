@@ -21,7 +21,7 @@ export default function Page() {
   const { data } = useCrm();
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
-  const [target, setTarget] = useUrlTarget<SheetTarget>();
+  const [target, setTarget] = useUrlTarget<SheetTarget>({ prefill: ["companyId"] });
   const companyName = (id: string | null) => data.companies.find((c) => c.id === id)?.name ?? "";
   const name = (c: Contact) => contactName(c, crmConfig.locale);
 

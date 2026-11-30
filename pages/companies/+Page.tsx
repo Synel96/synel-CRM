@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { ActivityLog } from "@/components/crm/ActivityLog";
 import { DataTable, type Column } from "@/components/crm/DataTable";
 import { EntitySheet, type SheetTarget } from "@/components/crm/EntitySheet";
-import { useUrlTarget } from "@/components/crm/useUrlTarget";
+import { newRecordHref, recordHref, useUrlTarget } from "@/components/crm/useUrlTarget";
 
 import { CrmPage, accentButton } from "@/components/crm/Page";
 import { customColumns } from "@/components/crm/customColumns";
@@ -78,7 +78,10 @@ export default function Page() {
                 id: c.id,
                 label: contactName(c, crmConfig.locale),
                 meta: c.jobTitle,
+                href: recordHref("/contacts", c.id),
               }))}
+              addLabel={`${t("common.new")}: ${t("nav.contacts").toLowerCase()}`}
+              addHref={newRecordHref("/contacts", { companyId: company.id })}
             />
             {crmConfig.modules.deals && (
               <RelatedList
@@ -87,7 +90,10 @@ export default function Page() {
                   id: d.id,
                   label: d.title,
                   meta: formatMoney(d.value),
+                  href: recordHref("/deals", d.id),
                 }))}
+                addLabel={`${t("common.new")}: ${t("nav.deals").toLowerCase()}`}
+                addHref={newRecordHref("/deals", { companyId: company.id })}
               />
             )}
             <ActivityLog related={{ type: "company", id: company.id }} />
@@ -98,24 +104,41 @@ export default function Page() {
   );
 }
 
+/** A céghez tartozó rekordok: kattintásra megnyílnak, és újat is fel lehet venni (a cég előre kitöltve). */
 function RelatedList({
   title,
   items,
+  addLabel,
+  addHref,
 }: {
   title: string;
-  items: { id: string; label: string; meta: string }[];
+  items: { id: string; label: string; meta: string; href: string }[];
+  addLabel: string;
+  addHref: string;
 }) {
   return (
     <section className="flex flex-col gap-2 border-t pt-4">
-      <h3 className="text-sm font-semibold">
-        {title} <span className="text-muted-foreground font-normal">({items.length})</span>
-      </h3>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold">
+          {title} <span className="text-muted-foreground font-normal">({items.length})</span>
+        </h3>
+        <Button asChild variant="outline" size="sm">
+          <a href={addHref} aria-label={addLabel} title={addLabel}>
+            <PlusIcon /> {t("common.new")}
+          </a>
+        </Button>
+      </div>
       {items.length > 0 && (
         <ul className="flex flex-col divide-y text-sm">
           {items.map((i) => (
-            <li key={i.id} className="flex justify-between gap-3 py-1.5">
-              <span>{i.label}</span>
-              <span className="text-muted-foreground">{i.meta}</span>
+            <li key={i.id}>
+              <a
+                href={i.href}
+                className="hover:bg-muted/60 -mx-2 flex justify-between gap-3 rounded-lg px-2 py-1.5"
+              >
+                <span className="hover:text-(--crm-accent)">{i.label}</span>
+                <span className="text-muted-foreground">{i.meta}</span>
+              </a>
             </li>
           ))}
         </ul>

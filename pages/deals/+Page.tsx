@@ -19,7 +19,10 @@ import type { Deal } from "@/src/crm/types";
 export default function Page() {
   const { data, store } = useCrm();
   const [query, setQuery] = useState("");
-  const [target, setTarget] = useUrlTarget<SheetTarget>();
+  const [target, setTarget] = useUrlTarget<SheetTarget>({
+    prefill: ["companyId", "contactId"],
+    newDefaults: () => ({ stageId: crmConfig.pipeline[0].id, value: 0 }),
+  });
   const [dragOver, setDragOver] = useState<string | null>(null);
   const listFields = crmConfig.customFields.deal.filter((f) => f.showInList);
 
