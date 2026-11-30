@@ -34,6 +34,17 @@ export type FormField = {
    * nem használható.
    */
   languages?: string[];
+  /** Kapcsolat-mezőnél: új rekord felvétele helyben („+ Új kapcsolat”). */
+  quickCreate?: QuickCreate;
+};
+
+/** Új rekord felvétele egy kapcsolat-mező mellől (pl. új ügyfél az üzlet űrlapján). */
+export type QuickCreate = {
+  /** A gomb felirata, pl. „Új kapcsolat”. */
+  label: string;
+  fields: { name: string; label: string; required?: boolean; type?: "text" | "email" | "tel" }[];
+  /** Létrehozza a rekordot, és visszaadja az azonosítóját (az űrlap aktuális értékeivel). */
+  create: (values: Record<string, string>, form: FormValues) => string;
 };
 
 /** Többnyelvű mező egy nyelvének kulcsa az űrlapértékek között. */
