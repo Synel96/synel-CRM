@@ -37,6 +37,11 @@ const hu = {
   "charts.total": "összesen",
   "charts.month": "Hónap",
 
+  "billing.state.active": "Aktív",
+  "billing.state.upcoming": "Hamarosan indul",
+  "billing.state.late": "Késésben",
+  "billing.state.paused": "Szünetel",
+  "billing.state.ended": "Lezárt",
   "billing.payments": "Befizetések",
   "billing.paymentsHint": "Pipáld ki, ha kifizették; a számlát időszakonként töltheted fel.",
   "billing.paidOn": "fizetve",
@@ -293,6 +298,11 @@ const en: Record<MessageKey, string> = {
   "charts.total": "total",
   "charts.month": "Month",
 
+  "billing.state.active": "Active",
+  "billing.state.upcoming": "Starting soon",
+  "billing.state.late": "Overdue",
+  "billing.state.paused": "Paused",
+  "billing.state.ended": "Ended",
   "billing.payments": "Payments",
   "billing.paymentsHint": "Tick when paid; upload the invoice for each period.",
   "billing.paidOn": "paid",

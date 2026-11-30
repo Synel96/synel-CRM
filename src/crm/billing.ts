@@ -141,6 +141,41 @@ export function duePeriods(s: Billable, today: Date, limit = 12): string[] {
 
 export const isPaid = (s: Billable, period: string) => Boolean(s.payments[period]?.paidAt);
 
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+/**
+ * Késésben van-e: egy korábbi időszak (előző hónap / év) díja nincs
+ * kifizetve, vagy egyszeri tételnél a dátuma elmúlt, és nincs kifizetve.
+ * Az aktuális időszak még nem késés.
+ */
+export function isLate(s: Billable, today: Date): boolean {
+  if (s.status !== "active") return false;
+  if (s.billing === "once") {
+    const due = parseDay(s.startDate);
+    return due !== null && due < startOfDay(today) && !isPaid(s, "once");
+  }
+  if (typeof s.fee !== "number" || s.fee <= 0) return false;
+  const current = periodOf(s.billing, today);
+  return duePeriods(s, today).some((p) => p !== current && !isPaid(s, p));
+}
+
+/** Egy korábbi (már lejárt) időszak-e, pl. az előző hónap. */
+export const isPastPeriod = (s: Billable, period: string, today: Date) =>
+  period === "once"
+    ? (parseDay(s.startDate) ?? today) < startOfDay(today)
+    : period < periodOf(s.billing, today);
+
+export type BillableState = "upcoming" | "late" | "active" | "paused" | "ended";
+
+/** Az állapotjelző: hamarosan / késésben / aktív / szünetel / lezárt. */
+export function billableState(s: Billable, today: Date): BillableState {
+  if (isUpcoming(s, today)) return "upcoming";
+  if (isLate(s, today)) return "late";
+  if (s.status === "paused") return "paused";
+  if (isRunning(s, today)) return "active";
+  return "ended";
+}
+
 export const invoicesOf = (s: Billable, period: string): StoredDocument[] =>
   s.payments[period]?.invoices ?? [];
 

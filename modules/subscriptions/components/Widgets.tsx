@@ -7,13 +7,13 @@ import {
   WalletIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { BillableStatusBadge, PaidLabel } from "@/components/crm/billing/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { KpiCard, KpiGrid } from "@/components/crm/Page";
 import { formatMoney } from "@/src/crm/i18n";
 import type { Id } from "@/src/crm/types";
 import { st } from "../i18n";
-import { isPaid, isRunning, isUpcoming, periodOf, setPaid, stats, subscriptionsOf } from "../logic";
+import { isPaid, isRunning, periodOf, setPaid, stats, subscriptionsOf } from "../logic";
 import { feeLabel } from "../format";
 import type { Subscription } from "../types";
 import { useSubscriptions } from "../useSubscriptions";
@@ -37,19 +37,13 @@ export function ThisPeriodCheckbox({ item }: { item: Subscription }) {
         className="size-4 accent-(--crm-accent)"
         aria-label={`${st("paid")}: ${item.name}`}
       />
-      <span className={paid ? "text-emerald-600" : "text-muted-foreground"}>
-        {paid ? st("paid") : st("unpaid")}
-      </span>
+      <PaidLabel paid={paid} paidText={st("paid")} unpaidText={st("unpaid")} />
     </label>
   );
 }
 
 export function StatusBadge({ item }: { item: Subscription }) {
-  if (isUpcoming(item, new Date())) return <Badge variant="accent">{st("status.upcoming")}</Badge>;
-  const running = isRunning(item, new Date());
-  if (item.status === "active" && running)
-    return <Badge variant="success">{st("status.active")}</Badge>;
-  return <Badge variant="outline">{st(`status.${item.status}`)}</Badge>;
+  return <BillableStatusBadge item={item} />;
 }
 
 /** Áttekintés (és a Szerződések oldal teteje): bevétel, utalásra váró és befolyt összeg. */

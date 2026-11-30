@@ -3,6 +3,7 @@ import {
   duePeriods,
   invoicesOf,
   isPaid,
+  isPastPeriod,
   periodParts,
   withInvoice,
   withoutInvoice,
@@ -38,7 +39,8 @@ export function Payments<T extends Billable>({
   hint?: string;
 }) {
   const [error, setError] = useState<string | null>(null);
-  const periods = duePeriods(item, new Date());
+  const today = new Date();
+  const periods = duePeriods(item, today);
   return (
     <section className="flex flex-col gap-2 border-t pt-4">
       <div>
@@ -63,7 +65,13 @@ export function Payments<T extends Billable>({
                 </label>
                 <span className="flex items-center gap-2">
                   <span
-                    className={paid ? "text-xs text-emerald-600" : "text-muted-foreground text-xs"}
+                    className={
+                      paid
+                        ? "text-xs text-emerald-600 dark:text-emerald-400"
+                        : isPastPeriod(item, period, today)
+                          ? "text-destructive text-xs"
+                          : "text-muted-foreground text-xs"
+                    }
                   >
                     {paid
                       ? `${t("billing.paidOn")}: ${formatDate(item.payments[period]?.paidAt ?? null)}`

@@ -7,9 +7,9 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { BillableStatusBadge, PaidLabel } from "@/components/crm/billing/StatusBadge";
 import { KpiCard, KpiGrid } from "@/components/crm/Page";
-import { isPaid, isRunning, isUpcoming, periodOf, withPaid } from "@/src/crm/billing";
+import { isPaid, isRunning, periodOf, withPaid } from "@/src/crm/billing";
 import { formatMoney } from "@/src/crm/i18n";
 import { xt } from "../i18n";
 import { expenseStats, expensesOf, updateExpense } from "../logic";
@@ -41,18 +41,13 @@ export function ThisPeriodCheckbox({ item }: { item: Expense }) {
         className="size-4 accent-(--crm-accent)"
         aria-label={`${xt("paid")}: ${item.name}`}
       />
-      <span className={paid ? "text-emerald-600" : "text-muted-foreground"}>
-        {paid ? xt("paid") : xt("unpaid")}
-      </span>
+      <PaidLabel paid={paid} paidText={xt("paid")} unpaidText={xt("unpaid")} />
     </label>
   );
 }
 
 export function StatusBadge({ item }: { item: Expense }) {
-  const today = new Date();
-  if (isUpcoming(item, today)) return <Badge variant="accent">{xt("status.upcoming")}</Badge>;
-  if (isRunning(item, today)) return <Badge variant="outline">{xt("status.active")}</Badge>;
-  return <Badge variant="outline">{xt(`status.${item.status}`)}</Badge>;
+  return <BillableStatusBadge item={item} />;
 }
 
 /** Áttekintés (és a Kiadások oldal teteje). */
