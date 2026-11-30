@@ -10,7 +10,7 @@ import type { Billable, StoredDocument } from "@/src/crm/billing";
 import { t } from "@/src/crm/i18n";
 
 /** Egy tétel fájljainak mappája (Cloudinary), pl. „synelweb/contracts/<id>/invoices”. */
-export const folderOf = (area: string, item: Billable, sub?: string) =>
+export const folderOf = (area: string, item: Pick<Billable, "id">, sub?: string) =>
   [crmConfig.media.folder, area, folderSegment(item.id), sub].filter(Boolean).join("/");
 
 export function fileSize(bytes: number): string {
@@ -135,8 +135,13 @@ export function Documents({
   item,
   folder,
   onChange,
+  title,
+  hint,
 }: {
-  item: Billable;
+  /** Bármi, aminek dokumentumlistája van (szerződés, kiadás, dokumentum). */
+  item: Pick<Billable, "documents">;
+  title?: string;
+  hint?: string;
   folder: string;
   /** A tétel dokumentumlistájának módosítása. */
   onChange: (fn: (docs: StoredDocument[]) => StoredDocument[]) => void;
@@ -150,10 +155,10 @@ export function Documents({
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold">
-            {t("billing.documents")}{" "}
+            {title ?? t("billing.documents")}{" "}
             <span className="text-muted-foreground font-normal">({item.documents.length})</span>
           </h3>
-          <p className="text-muted-foreground text-xs">{t("billing.documentsHint")}</p>
+          <p className="text-muted-foreground text-xs">{hint ?? t("billing.documentsHint")}</p>
         </div>
         <UploadButton
           folder={folder}

@@ -99,6 +99,7 @@ export const INDUSTRIES: Record<IndustryId, IndustryProfile> = {
       addons: [
         "subscriptions",
         "expenses",
+        "documents",
         "services",
         "projects",
         "testimonials",
