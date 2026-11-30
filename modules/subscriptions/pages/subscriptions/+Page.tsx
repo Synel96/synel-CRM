@@ -14,7 +14,11 @@ import { clientLabel, feeLabel } from "../../format";
 import type { Subscription } from "../../types";
 import { useSubscriptions } from "../../useSubscriptions";
 import { SubscriptionSheet, type SubscriptionTarget } from "../../components/SubscriptionSheet";
-import { StatusBadge, ThisPeriodCheckbox } from "../../components/Widgets";
+import {
+  StatusBadge,
+  SubscriptionsDashboardWidget,
+  ThisPeriodCheckbox,
+} from "../../components/Widgets";
 
 type Filter = "" | "active" | "unpaid";
 
@@ -75,6 +79,7 @@ export default function Page() {
         </Button>
       }
     >
+      <SubscriptionsDashboardWidget />
       <div className="flex flex-col gap-2 sm:flex-row">
         <Input
           type="search"

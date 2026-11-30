@@ -111,12 +111,19 @@ describe("fizetés és összesítés", () => {
     data = make({ name: "Logó", fee: 80_000, billing: "once" }, second.data).data;
     data = make({ name: "Szünetel", status: "paused" }, data).data;
     data = setPaid(data, data.subscriptions[0].id, "2026-11", true, TODAY);
+    data = make({ name: "Jövő hónaptól", startDate: "2026-12-01", fee: 30_000 }, data).data;
     const s = stats(data, TODAY);
     expect(s.active).toBe(3);
     expect(s.monthlyRevenue).toBe(35_000);
-    expect(s.dueThisPeriod).toBe(2);
+    // Esedékes: havi 25 000 (fizetve) + éves 120 000 + egyszeri 80 000.
+    expect(s.dueThisPeriod).toBe(3);
     expect(s.paidThisPeriod).toBe(1);
-    expect(s.unpaid.map((x) => x.name)).toEqual(["Hosting"]);
+    expect(s.expected).toBe(225_000);
+    expect(s.received).toBe(25_000);
+    expect(s.outstanding).toBe(200_000);
+    expect(s.unpaid.map((x) => x.name)).toEqual(["Hosting", "Logó"]);
+    expect(s.upcoming.map((x) => x.name)).toEqual(["Jövő hónaptól"]);
+    expect(s.upcomingMonthly).toBe(30_000);
     expect(monthlyValue({ ...second.subscription, fee: null })).toBe(0);
   });
 });
