@@ -16,6 +16,7 @@ describe("üzlettípus-profilok", () => {
   it("minden profil érvényes configot ad, és csak létező bővítményeket kapcsol be", () => {
     const known = new Set([
       "real-estate",
+      "subscriptions",
       "services",
       "projects",
       "menu",

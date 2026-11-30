@@ -15,6 +15,7 @@ import blog from "@/modules/blog";
 import gallery from "@/modules/gallery";
 import menu from "@/modules/menu";
 import offers from "@/modules/offers";
+import subscriptions from "@/modules/subscriptions";
 import type { CrmAddon } from "./addons";
 
 // Függvényben, nem modulszinten: így a körkörös importok (bővítmény →
@@ -24,7 +25,17 @@ function available(): CrmAddon[] {
   // ajánlatok az étlapra, a vélemények a szolgáltatásokra és projektekre
   // hivatkoznak; a menüben is ebben a sorrendben jelennek meg.
   // Az ügyfélrepó saját bővítményei (crm.addons.ts) a közösek után jönnek.
-  const all = [realEstate, services, projects, menu, offers, testimonials, blog, gallery];
+  const all = [
+    realEstate,
+    subscriptions,
+    services,
+    projects,
+    menu,
+    offers,
+    testimonials,
+    blog,
+    gallery,
+  ];
   const own = clientAddons();
   const clash = own.filter((a) => all.some((b) => b.id === a.id));
   if (clash.length) {

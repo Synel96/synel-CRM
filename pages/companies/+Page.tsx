@@ -12,6 +12,7 @@ import { CrmPage, accentButton } from "@/components/crm/Page";
 import { customColumns } from "@/components/crm/customColumns";
 import { formatMoney, t } from "@/src/crm/i18n";
 import { contactName, matchesQuery } from "@/src/crm/operations";
+import { activeAddons } from "@/src/crm/addon-registry";
 import { useCrm } from "@/src/crm/store";
 import type { Company } from "@/src/crm/types";
 
@@ -95,6 +96,9 @@ export default function Page() {
                 addLabel={`${t("common.new")}: ${t("nav.deals").toLowerCase()}`}
                 addHref={newRecordHref("/deals", { companyId: company.id })}
               />
+            )}
+            {activeAddons().map((a) =>
+              a.CompanyPanel ? <a.CompanyPanel key={a.id} companyId={company.id} /> : null
             )}
             <ActivityLog related={{ type: "company", id: company.id }} />
           </>

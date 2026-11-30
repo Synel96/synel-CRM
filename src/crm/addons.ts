@@ -54,6 +54,8 @@ export interface CrmAddon<D = unknown> {
   DashboardWidget?: ComponentType;
   /** Panel a kapcsolat szerkesztőjében (pl. a kapcsolat ingatlanai). */
   ContactPanel?: ComponentType<{ contactId: Id }>;
+  /** Panel a cég szerkesztőjében (pl. a cég szerződései). */
+  CompanyPanel?: ComponentType<{ companyId: Id }>;
 }
 
 /**

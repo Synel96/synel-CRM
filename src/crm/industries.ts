@@ -96,7 +96,7 @@ export const INDUSTRIES: Record<IndustryId, IndustryProfile> = {
     name: "Webstúdió / ügynökség",
     defaults: {
       modules: { companies: true, deals: true, tasks: true },
-      addons: ["services", "projects", "testimonials", "blog", "gallery"],
+      addons: ["subscriptions", "services", "projects", "testimonials", "blog", "gallery"],
       labels: { deals: "Ajánlatok" },
       pipeline: [
         { id: "lead", label: "Érdeklődő", probability: 10 },
