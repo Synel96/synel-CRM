@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { displayCustom } from "@/src/crm/fields";
 import { formatDate, formatMoney, t } from "@/src/crm/i18n";
 import { contactName, matchesQuery } from "@/src/crm/operations";
+import { dealStats } from "@/src/crm/recordStats";
 import { useCrm } from "@/src/crm/store";
 import type { Deal } from "@/src/crm/types";
 
@@ -148,6 +149,7 @@ export default function Page() {
 
       <EntitySheet
         entity="deal"
+        stats={(d) => dealStats(data, crmConfig, d.id)}
         collection="deals"
         target={target}
         onClose={() => setTarget(null)}

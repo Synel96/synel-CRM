@@ -257,3 +257,52 @@ export function toLocalInput(iso: string): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+/** Egy mező értéke olvasható formában (áttekintő nézethez); üres érték: null. */
+export function displayValue(
+  f: FormField,
+  record: Record<string, unknown>,
+  fmt: {
+    money: (n: number) => string;
+    date: (s: string) => string;
+    dateTime: (s: string) => string;
+  }
+): { text: string; href?: string } | null {
+  const custom = (record.custom ?? {}) as CustomValues;
+  const raw = f.name.startsWith("custom.") ? custom[f.name.slice(7)] : record[f.name];
+  if (raw === null || raw === undefined || raw === "") return null;
+  if (f.languages) {
+    const first = localizedValue(raw, f.languages)[f.languages[0]];
+    return first ? { text: first } : null;
+  }
+  switch (f.type) {
+    case "boolean":
+      return { text: raw ? t("common.yes") : t("common.no") };
+    case "tags":
+      return Array.isArray(raw) && raw.length ? { text: raw.join(", ") } : null;
+    case "money":
+      return typeof raw === "number" ? { text: fmt.money(raw) } : null;
+    case "date":
+      return { text: fmt.date(String(raw)) };
+    case "datetime":
+      return { text: fmt.dateTime(String(raw)) };
+    case "select":
+    case "relation": {
+      const label = f.options?.find((o) => o.value === raw)?.label;
+      return { text: label ?? String(raw) };
+    }
+    case "email":
+      return { text: String(raw), href: `mailto:${String(raw)}` };
+    case "phone":
+      return { text: String(raw), href: `tel:${String(raw).replace(/\s/g, "")}` };
+    case "url": {
+      const url = String(raw);
+      return {
+        text: url.replace(/^https?:\/\//, ""),
+        href: /^https?:\/\//.test(url) ? url : `https://${url}`,
+      };
+    }
+    default:
+      return { text: String(raw) };
+  }
+}
