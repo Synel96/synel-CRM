@@ -13,7 +13,7 @@ import {
 import crmConfig from "@/crm.config";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardTitle } from "@/components/ui/card";
-import { CrmPage, EmptyState, KpiCard, KpiGrid } from "@/components/crm/Page";
+import { CrmPage, EmptyState, KpiCard, KpiGrid, type KpiTone } from "@/components/crm/Page";
 import { cn } from "@/lib/utils";
 import { activeAddons } from "@/src/crm/addon-registry";
 import { customFieldsOf } from "@/src/crm/config";
@@ -85,6 +85,22 @@ const KPI_HREF: Record<KpiId, string> = {
   upcomingSum: "/deals",
 };
 
+/**
+ * Színek: a pénz zöld (ikon és szám), a lejárt feladat piros (ha van),
+ * a többi a kiemelőszín ikonnal és semleges számmal.
+ */
+function kpiTone(id: KpiId, value: number): KpiTone {
+  if (MONEY_KPIS.includes(id)) return "success";
+  if (id === "overdueTasks") return value > 0 ? "danger" : "muted";
+  return "accent";
+}
+
+function kpiValueTone(id: KpiId, value: number): KpiTone | undefined {
+  if (MONEY_KPIS.includes(id)) return value > 0 ? "success" : "muted";
+  if (id === "overdueTasks") return value > 0 ? "danger" : "muted";
+  return undefined;
+}
+
 const KPI_ICONS: Record<KpiId, LucideIcon> = {
   contacts: UsersIcon,
   openDeals: BriefcaseIcon,
@@ -114,15 +130,8 @@ export default function Page() {
           value={MONEY_KPIS.includes(id) ? formatMoney(values[id]) : String(values[id])}
           icon={KPI_ICONS[id]}
           href={KPI_HREF[id]}
-          tone={
-            id === "overdueTasks"
-              ? values[id] > 0
-                ? "danger"
-                : "muted"
-              : id === "wonThisMonth"
-                ? "success"
-                : "accent"
-          }
+          tone={kpiTone(id, values[id])}
+          valueTone={kpiValueTone(id, values[id])}
         />
       ))}
     </KpiGrid>

@@ -75,13 +75,17 @@ export function KpiCard({
   value,
   icon: Icon,
   tone = "accent",
+  valueTone,
   className,
   href,
 }: {
   label: string;
   value: string;
   icon?: ComponentType<{ className?: string }>;
-  tone?: "accent" | "success" | "danger" | "muted";
+  /** Az ikon színe (pl. pénz: success, lejárt: danger). */
+  tone?: KpiTone;
+  /** A szám színe; alapból semleges. Pénzösszegnél: success. */
+  valueTone?: KpiTone;
   className?: string;
   /** Kattintásra ide visz (pl. a részletes listára). */
   href?: string;
@@ -102,15 +106,20 @@ export function KpiCard({
           <span
             aria-hidden
             className={cn(
-              "hidden size-8 shrink-0 items-center justify-center rounded-lg @[10rem]:flex",
+              "hidden size-7 shrink-0 items-center justify-center rounded-lg @[7.5rem]:flex @[12rem]:size-8",
               TONES[tone]
             )}
           >
-            <Icon className="size-4" />
+            <Icon className="size-3.5 @[12rem]:size-4" />
           </span>
         )}
       </div>
-      <p className="mt-auto text-lg font-semibold tracking-tight whitespace-nowrap tabular-nums @[9rem]:text-xl @[12rem]:text-2xl">
+      <p
+        className={cn(
+          "mt-auto text-lg font-semibold tracking-tight whitespace-nowrap tabular-nums @[9rem]:text-xl @[12rem]:text-2xl",
+          valueTone && VALUE_TONES[valueTone]
+        )}
+      >
         {value}
       </p>
     </Card>
@@ -127,6 +136,15 @@ export function KpiCard({
     card
   );
 }
+
+export type KpiTone = "accent" | "success" | "danger" | "muted";
+
+const VALUE_TONES: Record<KpiTone, string> = {
+  accent: "text-(--crm-accent)",
+  success: "text-emerald-600 dark:text-emerald-400",
+  danger: "text-destructive",
+  muted: "text-muted-foreground",
+};
 
 const TONES = {
   accent: "bg-(--crm-accent)/10 text-(--crm-accent)",
