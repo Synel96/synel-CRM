@@ -11,25 +11,15 @@ import { ActivityLog } from "@/components/crm/ActivityLog";
 import { RecordForm } from "@/components/crm/RecordForm";
 import { contentOptions } from "@/src/crm/content/fields";
 import { fromFormValues, toFormValues, type FormField, type FormValues } from "@/src/crm/fields";
-import { formatDate } from "@/src/crm/i18n";
 import { contactName } from "@/src/crm/operations";
 import type { CrmData, Id } from "@/src/crm/types";
 import { st } from "../i18n";
-import {
-  addInvoice,
-  duePeriods,
-  invoicesOf,
-  isPaid,
-  removeInvoice,
-  removeSubscription,
-  saveSubscription,
-  setPaid,
-  type SubscriptionInput,
-} from "../logic";
-import { feeLabel, periodLabel } from "../format";
-import type { Billing, Subscription } from "../types";
+import { removeSubscription, saveSubscription, type SubscriptionInput } from "../logic";
+import { feeLabel } from "../format";
+import type { Billing } from "../types";
 import { useSubscriptions } from "../useSubscriptions";
-import { DocumentChip, Documents, folderOf, UploadButton } from "./Documents";
+import { Documents, folderOf } from "@/components/crm/billing/Documents";
+import { Payments } from "@/components/crm/billing/Payments";
 
 export type SubscriptionTarget =
   | { mode: "new"; defaults?: Partial<SubscriptionInput> }
@@ -201,82 +191,37 @@ export function SubscriptionSheet({
                 onClose();
               }}
             />
-            {item && <Payments item={item} />}
-            {item && <Documents item={item} />}
+            {item && (
+              <Payments
+                item={item}
+                invoiceFolder={folderOf("contracts", item, "invoices")}
+                onChange={(fn) =>
+                  update((d) => ({
+                    subscriptions: d.subscriptions.map((s) => (s.id === item.id ? fn(s) : s)),
+                  }))
+                }
+              />
+            )}
+            {item && (
+              <Documents
+                item={item}
+                folder={folderOf("contracts", item)}
+                onChange={(fn) =>
+                  update((d) => ({
+                    subscriptions: d.subscriptions.map((s) =>
+                      s.id === item.id
+                        ? { ...s, documents: fn(s.documents), updatedAt: new Date().toISOString() }
+                        : s
+                    ),
+                  }))
+                }
+              />
+            )}
             {item && <ActivityLog related={{ type: "subscription", id: item.id }} />}
           </div>
         )}
       </SheetContent>
     </Sheet>
-  );
-}
-
-/** Időszakonként „fizetve” pipa és számlafeltöltés (havi díjnál az utolsó 12 hónap). */
-function Payments({ item }: { item: Subscription }) {
-  const { update } = useSubscriptions();
-  const [error, setError] = useState<string | null>(null);
-  const periods = duePeriods(item, new Date());
-  return (
-    <section className="flex flex-col gap-2 border-t pt-4">
-      <div>
-        <h3 className="text-sm font-semibold">{st("payments")}</h3>
-        <p className="text-muted-foreground text-xs">{st("paymentsHint")}</p>
-      </div>
-      <ul className="flex flex-col divide-y text-sm">
-        {periods.map((period) => {
-          const paid = isPaid(item, period);
-          const invoices = invoicesOf(item, period);
-          return (
-            <li key={period} className="flex flex-col gap-1.5 py-2">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={paid}
-                    onChange={(e) => update((d) => setPaid(d, item.id, period, e.target.checked))}
-                    className="size-4 accent-(--crm-accent)"
-                  />
-                  <span className="first-letter:uppercase">{periodLabel(period)}</span>
-                </label>
-                <span className="flex items-center gap-2">
-                  <span
-                    className={paid ? "text-xs text-emerald-600" : "text-muted-foreground text-xs"}
-                  >
-                    {paid
-                      ? `${st("paidOn")}: ${formatDate(item.payments[period]?.paidAt ?? null)}`
-                      : st("unpaid")}
-                  </span>
-                  <UploadButton
-                    compact
-                    folder={folderOf(item, "invoices")}
-                    label={st("invoice")}
-                    onUploaded={(doc) => update((d) => addInvoice(d, item.id, period, doc))}
-                    onError={setError}
-                  />
-                </span>
-              </div>
-              {invoices.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pl-6">
-                  {invoices.map((doc) => (
-                    <DocumentChip
-                      key={doc.id}
-                      doc={doc}
-                      onError={setError}
-                      onRemove={() => update((d) => removeInvoice(d, item.id, period, doc.id))}
-                    />
-                  ))}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {error && (
-        <p role="alert" className="text-destructive text-xs">
-          {error}
-        </p>
-      )}
-    </section>
   );
 }
 

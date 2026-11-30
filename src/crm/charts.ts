@@ -69,6 +69,10 @@ const addonData = (data: CrmData, addon: CrmAddon) => data.addons[addon.id] ?? a
 
 export type ChartLabels = {
   month: (key: string) => string;
+  cashflow: string;
+  cashflowDescription: string;
+  income: string;
+  expense: string;
   revenue: string;
   revenueDescription: string;
   wonDeals: string;
@@ -110,6 +114,29 @@ export function buildCharts(
   for (const addon of addons) {
     revenue.push(...(addon.revenue?.(addonData(data, addon), data, months) ?? []));
   }
+  const expenses: ChartSeries[] = [];
+  for (const addon of addons) {
+    expenses.push(...(addon.expenses?.(addonData(data, addon), data, months) ?? []));
+  }
+  // Bevétel és kiadás egymás mellett (egy tengely, csoportosítva), ha van kiadás.
+  if (expenses.length) {
+    const total = (list: ChartSeries[]) =>
+      months.map((_, i) => list.reduce((sum, s) => sum + s.values[i], 0));
+    charts.push({
+      id: "cashflow",
+      title: labels.cashflow,
+      description: labels.cashflowDescription,
+      kind: "column",
+      unit: "money",
+      categories: months,
+      categoryLabels: monthLabels,
+      series: [
+        { id: "income", label: labels.income, values: total(revenue) },
+        { id: "expense", label: labels.expense, values: total(expenses) },
+      ],
+    });
+  }
+
   if (revenue.length) {
     charts.push({
       id: "revenue",

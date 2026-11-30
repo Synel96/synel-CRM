@@ -53,6 +53,8 @@ export interface CrmAddon<D = unknown> {
 
   /** Bevételi adatsor(ok) a Diagramok „Bevétel havonta” diagramjába (hónapok szerint). */
   revenue?: (data: D, core: CrmData, months: string[]) => ChartSeries[];
+  /** Kiadási adatsor(ok) a „Bevétel és kiadás havonta” diagramba (hónapok szerint). */
+  expenses?: (data: D, core: CrmData, months: string[]) => ChartSeries[];
   /** Saját diagramok a Diagramok oldalra. */
   charts?: (data: D, core: CrmData, months: string[]) => ChartSpec[];
 

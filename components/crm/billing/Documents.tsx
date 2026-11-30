@@ -3,17 +3,20 @@ import { useRef, useState } from "react";
 import crmConfig from "@/crm.config";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { formatDate } from "@/src/crm/i18n";
+import { formatDate, locale } from "@/src/crm/i18n";
 import { folderSegment, getDocumentStore, UploadError } from "@/src/crm/media";
 import { newId } from "@/src/crm/operations";
-import { st } from "../i18n";
-import { fileSize } from "../format";
-import type { StoredDocument, Subscription } from "../types";
-import { useSubscriptions } from "../useSubscriptions";
+import type { Billable, StoredDocument } from "@/src/crm/billing";
+import { t } from "@/src/crm/i18n";
 
-/** A szerződés fájljainak mappája (Cloudinary). */
-export const folderOf = (item: Subscription, sub?: string) =>
-  [crmConfig.media.folder, "contracts", folderSegment(item.id), sub].filter(Boolean).join("/");
+/** Egy tétel fájljainak mappája (Cloudinary), pl. „synelweb/contracts/<id>/invoices”. */
+export const folderOf = (area: string, item: Billable, sub?: string) =>
+  [crmConfig.media.folder, area, folderSegment(item.id), sub].filter(Boolean).join("/");
+
+export function fileSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / 1024 / 1024).toLocaleString(locale, { maximumFractionDigits: 1 })} MB`;
+}
 
 /** Megnyitás: privát fájlnál a backendtől kér rövid ideig érvényes linket. */
 async function openDocument(doc: StoredDocument): Promise<boolean> {
@@ -58,11 +61,11 @@ export function UploadButton({
       } catch (err) {
         const message =
           err instanceof UploadError && (err.code === "not-image" || err.code === "too-large")
-            ? st("badFile")
+            ? t("billing.badFile")
             : err instanceof Error
               ? err.message
               : String(err);
-        onError(`${st("uploadError")} ${file.name} – ${message}`);
+        onError(`${t("billing.uploadError")} ${file.name} – ${message}`);
       }
     }
     setProgress(null);
@@ -109,17 +112,17 @@ export function DocumentChip({
       <FileTextIcon className="text-muted-foreground size-3 shrink-0" aria-hidden />
       <button
         type="button"
-        title={st("open")}
+        title={t("billing.open")}
         className="min-w-0 truncate hover:text-(--crm-accent) hover:underline"
-        onClick={() => void openDocument(doc).then((ok) => ok || onError(st("openError")))}
+        onClick={() => void openDocument(doc).then((ok) => ok || onError(t("billing.openError")))}
       >
         {doc.name}
       </button>
       <button
         type="button"
-        aria-label={`${st("removeDocument")}: ${doc.name}`}
+        aria-label={`${t("billing.removeDocument")}: ${doc.name}`}
         className="text-muted-foreground hover:text-destructive rounded p-0.5"
-        onClick={() => window.confirm(st("confirmRemoveDocument")) && onRemove()}
+        onClick={() => window.confirm(t("billing.confirmRemoveDocument")) && onRemove()}
       >
         <XIcon className="size-3" />
       </button>
@@ -127,34 +130,34 @@ export function DocumentChip({
   );
 }
 
-/** A szerződéshez feltöltött dokumentumok: feltöltés, megnyitás, törlés. */
-export function Documents({ item }: { item: Subscription }) {
-  const { update } = useSubscriptions();
+/** A tételhez feltöltött dokumentumok: feltöltés, megnyitás, törlés. */
+export function Documents({
+  item,
+  folder,
+  onChange,
+}: {
+  item: Billable;
+  folder: string;
+  /** A tétel dokumentumlistájának módosítása. */
+  onChange: (fn: (docs: StoredDocument[]) => StoredDocument[]) => void;
+}) {
   const store = getDocumentStore();
   const [error, setError] = useState<string | null>(null);
-
-  const setDocuments = (fn: (docs: StoredDocument[]) => StoredDocument[]) =>
-    update((d) => ({
-      subscriptions: d.subscriptions.map((s) =>
-        s.id === item.id
-          ? { ...s, documents: fn(s.documents), updatedAt: new Date().toISOString() }
-          : s
-      ),
-    }));
+  const setDocuments = onChange;
 
   return (
     <section className="flex flex-col gap-2 border-t pt-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold">
-            {st("documents")}{" "}
+            {t("billing.documents")}{" "}
             <span className="text-muted-foreground font-normal">({item.documents.length})</span>
           </h3>
-          <p className="text-muted-foreground text-xs">{st("documentsHint")}</p>
+          <p className="text-muted-foreground text-xs">{t("billing.documentsHint")}</p>
         </div>
         <UploadButton
-          folder={folderOf(item)}
-          label={st("upload")}
+          folder={folder}
+          label={t("billing.upload")}
           onUploaded={(doc) => setDocuments((docs) => [...docs, doc])}
           onError={setError}
         />
@@ -166,9 +169,11 @@ export function Documents({ item }: { item: Subscription }) {
               <FileTextIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
               <button
                 type="button"
-                onClick={() => void openDocument(doc).then((ok) => ok || setError(st("openError")))}
+                onClick={() =>
+                  void openDocument(doc).then((ok) => ok || setError(t("billing.openError")))
+                }
                 className="min-w-0 flex-1 truncate text-left hover:text-(--crm-accent) hover:underline"
-                title={st("open")}
+                title={t("billing.open")}
               >
                 {doc.name}
               </button>
@@ -179,9 +184,9 @@ export function Documents({ item }: { item: Subscription }) {
                 variant="ghost"
                 size="icon"
                 className="size-7"
-                aria-label={`${st("removeDocument")}: ${doc.name}`}
+                aria-label={`${t("billing.removeDocument")}: ${doc.name}`}
                 onClick={() => {
-                  if (window.confirm(st("confirmRemoveDocument")))
+                  if (window.confirm(t("billing.confirmRemoveDocument")))
                     setDocuments((docs) => docs.filter((d) => d.id !== doc.id));
                 }}
               >
@@ -198,9 +203,9 @@ export function Documents({ item }: { item: Subscription }) {
       )}
       <p className="text-muted-foreground text-xs">
         {store.provider === "private"
-          ? st("privateNote")
+          ? t("billing.privateNote")
           : store.provider === "local"
-            ? st("localNote")
+            ? t("billing.localNote")
             : null}
       </p>
     </section>

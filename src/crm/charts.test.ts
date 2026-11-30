@@ -8,6 +8,10 @@ import { emptyData } from "./types";
 const TODAY = new Date(2026, 10, 30);
 const labels: ChartLabels = {
   month: (m) => m,
+  cashflow: "Bevétel és kiadás",
+  cashflowDescription: "",
+  income: "Bevétel",
+  expense: "Kiadás",
   revenue: "Bevétel",
   revenueDescription: "",
   wonDeals: "Megnyert",
@@ -101,6 +105,20 @@ describe("buildCharts", () => {
     const charts = buildCharts(data, crmConfig, [addon], months, labels);
     expect(charts[0].series.map((s) => s.id)).toEqual(["won-deals", "fees"]);
     expect(charts.at(-1)!.id).toBe("x");
+  });
+
+  it("bővítmény kiadási sora: Bevétel és kiadás diagram az elején", () => {
+    const addon = {
+      id: "e",
+      emptyData: () => ({}),
+      expenses: () => [{ id: "x", label: "Kiadás", values: [10, 20, 30] }],
+    } as unknown as CrmAddon;
+    const charts = buildCharts(data, crmConfig, [addon], months, labels);
+    expect(charts[0].id).toBe("cashflow");
+    expect(charts[0].series.map((s) => s.values)).toEqual([
+      [0, 100_000, 300_000],
+      [10, 20, 30],
+    ]);
   });
 
   it("betöltés előtt (nincs még bővítményadat) a bővítmény üres adatot kap", () => {

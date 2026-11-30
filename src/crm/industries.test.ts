@@ -17,6 +17,7 @@ describe("üzlettípus-profilok", () => {
     const known = new Set([
       "real-estate",
       "subscriptions",
+      "expenses",
       "services",
       "projects",
       "menu",

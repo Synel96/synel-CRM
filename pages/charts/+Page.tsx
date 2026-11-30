@@ -28,6 +28,10 @@ export default function Page() {
   const months = lastMonths(new Date(), range);
   const charts = buildCharts(data, crmConfig, activeAddons(), months, {
     month: (key) => monthLabel(key, key === months[0]),
+    cashflow: t("charts.cashflow"),
+    cashflowDescription: t("charts.cashflowDescription"),
+    income: t("charts.income"),
+    expense: t("charts.expense"),
     revenue: t("charts.revenue"),
     revenueDescription: t("charts.revenueDescription"),
     wonDeals: t("charts.wonDeals"),
@@ -63,7 +67,10 @@ export default function Page() {
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         {charts.map((spec) => (
-          <div key={spec.id} className={spec.id === "revenue" ? "lg:col-span-2" : undefined}>
+          <div
+            key={spec.id}
+            className={["cashflow", "revenue"].includes(spec.id) ? "lg:col-span-2" : undefined}
+          >
             <Chart
               spec={spec}
               format={formatOf(spec)}
