@@ -54,8 +54,25 @@ export default function Page() {
     );
 
   const columns: Column<Subscription>[] = [
-    { key: "name", header: st("name"), cell: (s) => s.name },
-    { key: "client", header: st("client"), cell: (s) => clientLabel(data, s) || "—" },
+    {
+      key: "name",
+      header: st("name"),
+      // Mobilon az ügyfél a név alatt látszik, hogy a „fizetve” pipa kiférjen.
+      cell: (s) => (
+        <>
+          {s.name}
+          <span className="text-muted-foreground block text-xs md:hidden">
+            {clientLabel(data, s)}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: "client",
+      header: st("client"),
+      hideOnMobile: true,
+      cell: (s) => clientLabel(data, s) || "—",
+    },
     {
       key: "fee",
       header: st("fee"),

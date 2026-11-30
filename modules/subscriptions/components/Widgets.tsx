@@ -7,13 +7,14 @@ import {
   WalletIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { BillableStatusBadge, PaidLabel } from "@/components/crm/billing/StatusBadge";
+import { PeriodCheckbox } from "@/components/crm/billing/PeriodCheckbox";
+import { BillableStatusBadge } from "@/components/crm/billing/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { KpiCard, KpiGrid } from "@/components/crm/Page";
 import { formatMoney } from "@/src/crm/i18n";
 import type { Id } from "@/src/crm/types";
 import { st } from "../i18n";
-import { isPaid, isRunning, periodOf, setPaid, stats, subscriptionsOf } from "../logic";
+import { setPaid, stats, subscriptionsOf } from "../logic";
 import { feeLabel } from "../format";
 import type { Subscription } from "../types";
 import { useSubscriptions } from "../useSubscriptions";
@@ -22,23 +23,13 @@ import { SubscriptionSheet, type SubscriptionTarget } from "./SubscriptionSheet"
 /** Az aktuális időszak (e havi / idei / egyszeri) „fizetve” pipája. */
 export function ThisPeriodCheckbox({ item }: { item: Subscription }) {
   const { update } = useSubscriptions();
-  const today = new Date();
-  // Egyszeri tételnél összeg nélkül is jelölhető; rendszeresnél csak díjjal.
-  const hasFee = typeof item.fee === "number" && item.fee > 0;
-  if ((item.billing !== "once" && !hasFee) || !isRunning(item, today)) return null;
-  const period = periodOf(item.billing, today);
-  const paid = isPaid(item, period);
   return (
-    <label className="flex items-center gap-1.5 text-xs whitespace-nowrap">
-      <input
-        type="checkbox"
-        checked={paid}
-        onChange={(e) => update((d) => setPaid(d, item.id, period, e.target.checked))}
-        className="size-4 accent-(--crm-accent)"
-        aria-label={`${st("paid")}: ${item.name}`}
-      />
-      <PaidLabel paid={paid} paidText={st("paid")} unpaidText={st("unpaid")} />
-    </label>
+    <PeriodCheckbox
+      item={item}
+      paidText={st("paid")}
+      unpaidText={st("unpaid")}
+      onChange={(period, paid) => update((d) => setPaid(d, item.id, period, paid))}
+    />
   );
 }
 

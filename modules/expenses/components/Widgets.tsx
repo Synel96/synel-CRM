@@ -7,9 +7,10 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { BillableStatusBadge, PaidLabel } from "@/components/crm/billing/StatusBadge";
+import { PeriodCheckbox } from "@/components/crm/billing/PeriodCheckbox";
+import { BillableStatusBadge } from "@/components/crm/billing/StatusBadge";
 import { KpiCard, KpiGrid } from "@/components/crm/Page";
-import { isPaid, isRunning, periodOf, withPaid } from "@/src/crm/billing";
+import { withPaid } from "@/src/crm/billing";
 import { formatMoney } from "@/src/crm/i18n";
 import { xt } from "../i18n";
 import { expenseStats, expensesOf, updateExpense } from "../logic";
@@ -25,24 +26,15 @@ export const amountLabel = (e: Expense) =>
 /** Az aktuális időszak (e havi / idei / egyszeri) „kifizetve” pipája. */
 export function ThisPeriodCheckbox({ item }: { item: Expense }) {
   const { update } = useExpenses();
-  const today = new Date();
-  const hasFee = typeof item.fee === "number" && item.fee > 0;
-  if ((item.billing !== "once" && !hasFee) || !isRunning(item, today)) return null;
-  const period = periodOf(item.billing, today);
-  const paid = isPaid(item, period);
   return (
-    <label className="flex items-center gap-1.5 text-xs whitespace-nowrap">
-      <input
-        type="checkbox"
-        checked={paid}
-        onChange={(e) =>
-          update((d) => updateExpense(d, item.id, (x) => withPaid(x, period, e.target.checked)))
-        }
-        className="size-4 accent-(--crm-accent)"
-        aria-label={`${xt("paid")}: ${item.name}`}
-      />
-      <PaidLabel paid={paid} paidText={xt("paid")} unpaidText={xt("unpaid")} />
-    </label>
+    <PeriodCheckbox
+      item={item}
+      paidText={xt("paid")}
+      unpaidText={xt("unpaid")}
+      onChange={(period, paid) =>
+        update((d) => updateExpense(d, item.id, (x) => withPaid(x, period, paid)))
+      }
+    />
   );
 }
 

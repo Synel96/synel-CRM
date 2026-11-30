@@ -141,6 +141,18 @@ export function duePeriods(s: Billable, today: Date, limit = 12): string[] {
 
 export const isPaid = (s: Billable, period: string) => Boolean(s.payments[period]?.paidAt);
 
+/**
+ * A listában pipálható időszak: futó tételnél a mostani (e havi / idei /
+ * egyszeri), hamarosan induló tételnél az első (előre utalás);
+ * szüneteltetett vagy lezárt tételnél nincs.
+ */
+export function checkablePeriod(s: Billable, today: Date): string | null {
+  if (isRunning(s, today)) return periodOf(s.billing, today);
+  const start = parseDay(s.startDate);
+  if (start && isUpcoming(s, today)) return periodOf(s.billing, start);
+  return null;
+}
+
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 /**

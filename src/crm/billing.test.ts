@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billableState, isLate, withPaid, type Billable } from "./billing";
+import { billableState, checkablePeriod, isLate, withPaid, type Billable } from "./billing";
 
 const TODAY = new Date(2026, 10, 30);
 const item = (x: Partial<Billable> = {}): Billable => ({
@@ -49,5 +49,30 @@ describe("állapot", () => {
         TODAY
       )
     ).toBe("ended");
+  });
+});
+
+describe("pipálható időszak", () => {
+  const base = {
+    id: "x",
+    createdAt: "",
+    updatedAt: "",
+    name: "Karbantartás",
+    fee: 25000,
+    billing: "monthly" as const,
+    startDate: "2026-12-01",
+    endDate: null,
+    status: "active" as const,
+    payments: {},
+    documents: [],
+    notes: "",
+  };
+  const today = new Date(2026, 10, 30);
+  it("futónál a mostani, hamarosan indulónál az első, lezártnál nincs", () => {
+    expect(checkablePeriod(base, today)).toBe("2026-12");
+    expect(checkablePeriod({ ...base, startDate: "2026-11-01" }, today)).toBe("2026-11");
+    expect(checkablePeriod({ ...base, startDate: "2026-11-01", fee: null }, today)).toBe("2026-11");
+    expect(checkablePeriod({ ...base, status: "ended" }, today)).toBeNull();
+    expect(checkablePeriod({ ...base, billing: "once" }, today)).toBe("once");
   });
 });
