@@ -16,7 +16,9 @@ import { SubscriptionSheet, type SubscriptionTarget } from "./SubscriptionSheet"
 export function ThisPeriodCheckbox({ item }: { item: Subscription }) {
   const { update } = useSubscriptions();
   const today = new Date();
-  if (typeof item.fee !== "number" || item.fee <= 0 || !isRunning(item, today)) return null;
+  // Egyszeri tételnél összeg nélkül is jelölhető; rendszeresnél csak díjjal.
+  const hasFee = typeof item.fee === "number" && item.fee > 0;
+  if ((item.billing !== "once" && !hasFee) || !isRunning(item, today)) return null;
   const period = periodOf(item.billing, today);
   const paid = isPaid(item, period);
   return (
@@ -77,19 +79,36 @@ export function ClientSubscriptions({ contactId, companyId }: { contactId?: Id; 
           {st("panelTitle")}{" "}
           <span className="text-muted-foreground font-normal">({items.length})</span>
         </h3>
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={st("new")}
-          onClick={() =>
-            setTarget({
-              mode: "new",
-              defaults: { contactId: contactId ?? null, companyId: companyId ?? null },
-            })
-          }
-        >
-          <PlusIcon /> {st("new")}
-        </Button>
+        <span className="flex flex-wrap gap-1.5">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              setTarget({
+                mode: "new",
+                defaults: { contactId: contactId ?? null, companyId: companyId ?? null },
+              })
+            }
+          >
+            <PlusIcon /> {st("new")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              setTarget({
+                mode: "new",
+                defaults: {
+                  contactId: contactId ?? null,
+                  companyId: companyId ?? null,
+                  billing: "once",
+                },
+              })
+            }
+          >
+            <PlusIcon /> {st("newOneOff")}
+          </Button>
+        </span>
       </div>
       {items.length > 0 && (
         <ul className="flex flex-col divide-y text-sm">

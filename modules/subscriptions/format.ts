@@ -7,7 +7,7 @@ import { st } from "./i18n";
 import type { Subscription } from "./types";
 
 /** „25 000 Ft/hó” */
-export function feeLabel(s: Subscription): string {
+export function feeLabel(s: Pick<Subscription, "fee" | "billing">): string {
   if (typeof s.fee !== "number") return "—";
   return `${formatMoney(s.fee)}${st(`per.${s.billing}`)}`;
 }

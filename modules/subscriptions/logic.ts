@@ -1,7 +1,13 @@
 /* A Szerződések bővítmény tiszta logikája (unit-tesztelt). */
 import { newId } from "@/src/crm/operations";
 import type { Collection, Id } from "@/src/crm/types";
-import type { Billing, Subscription, SubscriptionsData } from "./types";
+import type {
+  Billing,
+  PeriodRecord,
+  StoredDocument,
+  Subscription,
+  SubscriptionsData,
+} from "./types";
 
 export const emptySubscriptions = (): SubscriptionsData => ({ subscriptions: [] });
 
@@ -15,7 +21,7 @@ export function normalizeSubscriptions(raw: unknown): SubscriptionsData {
       ...s,
       billing: BILLINGS.includes(s.billing) ? s.billing : "monthly",
       status: s.status ?? "active",
-      payments: s.payments && typeof s.payments === "object" ? s.payments : {},
+      payments: normalizePayments(s.payments),
       documents: Array.isArray(s.documents) ? s.documents : [],
       serviceId: s.serviceId ?? null,
       contactId: s.contactId ?? null,
@@ -23,6 +29,23 @@ export function normalizeSubscriptions(raw: unknown): SubscriptionsData {
       notes: s.notes ?? "",
     })),
   };
+}
+
+/** Régi mentés: időszak → fizetés ideje (szöveg); új: { paidAt, invoices }. */
+function normalizePayments(raw: unknown): Record<string, PeriodRecord> {
+  if (!raw || typeof raw !== "object") return {};
+  const out: Record<string, PeriodRecord> = {};
+  for (const [period, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value === "string") out[period] = { paidAt: value, invoices: [] };
+    else if (value && typeof value === "object") {
+      const v = value as Partial<PeriodRecord>;
+      out[period] = {
+        paidAt: typeof v.paidAt === "string" ? v.paidAt : null,
+        invoices: Array.isArray(v.invoices) ? v.invoices : [],
+      };
+    }
+  }
+  return out;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -78,7 +101,54 @@ export function duePeriods(s: Subscription, today: Date, limit = 12): string[] {
   return out;
 }
 
-export const isPaid = (s: Subscription, period: string) => Boolean(s.payments[period]);
+export const isPaid = (s: Subscription, period: string) => Boolean(s.payments[period]?.paidAt);
+
+export const invoicesOf = (s: Subscription, period: string): StoredDocument[] =>
+  s.payments[period]?.invoices ?? [];
+
+function updatePeriod(
+  data: SubscriptionsData,
+  id: Id,
+  period: string,
+  fn: (record: PeriodRecord) => PeriodRecord,
+  now: Date
+): SubscriptionsData {
+  return {
+    subscriptions: data.subscriptions.map((s) => {
+      if (s.id !== id) return s;
+      const next = fn(s.payments[period] ?? { paidAt: null, invoices: [] });
+      const payments = { ...s.payments };
+      // Üres időszakot (nincs fizetve, nincs számla) nem tárolunk.
+      if (!next.paidAt && next.invoices.length === 0) delete payments[period];
+      else payments[period] = next;
+      return { ...s, payments, updatedAt: now.toISOString() };
+    }),
+  };
+}
+
+/** Számla hozzáadása / törlése egy időszakhoz (fizetéstől függetlenül). */
+export const addInvoice = (
+  data: SubscriptionsData,
+  id: Id,
+  period: string,
+  doc: StoredDocument,
+  now = new Date()
+) => updatePeriod(data, id, period, (r) => ({ ...r, invoices: [...r.invoices, doc] }), now);
+
+export const removeInvoice = (
+  data: SubscriptionsData,
+  id: Id,
+  period: string,
+  docId: Id,
+  now = new Date()
+) =>
+  updatePeriod(
+    data,
+    id,
+    period,
+    (r) => ({ ...r, invoices: r.invoices.filter((d) => d.id !== docId) }),
+    now
+  );
 
 /** Fizetve / nem fizetve egy időszakra. */
 export function setPaid(
@@ -88,15 +158,13 @@ export function setPaid(
   paid: boolean,
   now = new Date()
 ): SubscriptionsData {
-  return {
-    subscriptions: data.subscriptions.map((s) => {
-      if (s.id !== id) return s;
-      const payments = { ...s.payments };
-      if (paid) payments[period] = payments[period] ?? now.toISOString();
-      else delete payments[period];
-      return { ...s, payments, updatedAt: now.toISOString() };
-    }),
-  };
+  return updatePeriod(
+    data,
+    id,
+    period,
+    (r) => ({ ...r, paidAt: paid ? (r.paidAt ?? now.toISOString()) : null }),
+    now
+  );
 }
 
 /** Havi értékre átszámolt díj (éves díj / 12; egyszeri díj nem rendszeres). */

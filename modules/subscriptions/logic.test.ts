@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  addInvoice,
   duePeriods,
+  invoicesOf,
+  isPaid,
+  removeInvoice,
   isRunning,
   monthlyValue,
   normalizeSubscriptions,
@@ -71,10 +75,33 @@ describe("fizetés és összesítés", () => {
     const { data, subscription } = make();
     const later = new Date(2026, 11, 2);
     let next = setPaid(data, subscription.id, "2026-11", true, TODAY);
-    const paidAt = next.subscriptions[0].payments["2026-11"];
+    const paidAt = next.subscriptions[0].payments["2026-11"].paidAt;
     next = setPaid(next, subscription.id, "2026-11", true, later);
-    expect(next.subscriptions[0].payments["2026-11"]).toBe(paidAt);
+    expect(next.subscriptions[0].payments["2026-11"].paidAt).toBe(paidAt);
     next = setPaid(next, subscription.id, "2026-11", false, later);
+    expect(next.subscriptions[0].payments).toEqual({});
+  });
+
+  it("számla az időszakhoz, fizetéstől függetlenül; a fizetés visszavonása megtartja", () => {
+    const { data, subscription } = make();
+    const doc = {
+      id: "d1",
+      name: "szamla.pdf",
+      url: "",
+      publicId: "x/szamla.pdf",
+      private: true,
+      size: 10,
+      uploadedAt: "2026-11-30T10:00:00Z",
+    };
+    let next = addInvoice(data, subscription.id, "2026-11", doc, TODAY);
+    let s = next.subscriptions[0];
+    expect(invoicesOf(s, "2026-11")).toEqual([doc]);
+    expect(isPaid(s, "2026-11")).toBe(false);
+    next = setPaid(next, s.id, "2026-11", true, TODAY);
+    next = setPaid(next, s.id, "2026-11", false, TODAY);
+    s = next.subscriptions[0];
+    expect(invoicesOf(s, "2026-11")).toHaveLength(1);
+    next = removeInvoice(next, s.id, "2026-11", "d1", TODAY);
     expect(next.subscriptions[0].payments).toEqual({});
   });
 

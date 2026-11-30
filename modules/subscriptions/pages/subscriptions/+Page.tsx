@@ -38,9 +38,7 @@ export default function Page() {
       if (filter === "unpaid")
         return (
           isRunning(s, today) &&
-          typeof s.fee === "number" &&
-          s.fee > 0 &&
-          s.billing !== "once" &&
+          (s.billing === "once" || (typeof s.fee === "number" && s.fee > 0)) &&
           !isPaid(s, periodOf(s.billing, today))
         );
       return true;

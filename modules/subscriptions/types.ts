@@ -20,7 +20,14 @@ export interface StoredDocument {
   uploadedAt: string;
 }
 
-/** Egy ügyfél egy igénybe vett szolgáltatása (szerződése). */
+/** Egy számlázási időszak: mikor fizették, és a hozzá feltöltött számlák. */
+export interface PeriodRecord {
+  /** A fizetés ideje (ISO); null, ha még nincs fizetve. */
+  paidAt: string | null;
+  invoices: StoredDocument[];
+}
+
+/** Egy ügyfél egy igénybe vett szolgáltatása (szerződése) vagy egyszeri tétele. */
 export interface Subscription {
   id: Id;
   createdAt: string;
@@ -37,8 +44,8 @@ export interface Subscription {
   startDate: string | null;
   endDate: string | null;
   status: SubscriptionStatus;
-  /** Időszak („2026-11” havi, „2026” éves, „once” egyszeri) → fizetés ideje (ISO). */
-  payments: Record<string, string>;
+  /** Időszak („2026-11” havi, „2026” éves, „once” egyszeri) → fizetés és számlák. */
+  payments: Record<string, PeriodRecord>;
   documents: StoredDocument[];
   notes: string;
 }

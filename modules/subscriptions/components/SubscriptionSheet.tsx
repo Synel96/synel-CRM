@@ -16,17 +16,20 @@ import { contactName } from "@/src/crm/operations";
 import type { CrmData, Id } from "@/src/crm/types";
 import { st } from "../i18n";
 import {
+  addInvoice,
   duePeriods,
+  invoicesOf,
   isPaid,
+  removeInvoice,
   removeSubscription,
   saveSubscription,
   setPaid,
   type SubscriptionInput,
 } from "../logic";
-import { periodLabel } from "../format";
-import type { Subscription } from "../types";
+import { feeLabel, periodLabel } from "../format";
+import type { Billing, Subscription } from "../types";
 import { useSubscriptions } from "../useSubscriptions";
-import { Documents } from "./Documents";
+import { DocumentChip, Documents, folderOf, UploadButton } from "./Documents";
 
 export type SubscriptionTarget =
   | { mode: "new"; defaults?: Partial<SubscriptionInput> }
@@ -107,6 +110,11 @@ export function SubscriptionSheet({
 
   const item =
     active?.mode === "edit" ? (subs.subscriptions.find((s) => s.id === active.id) ?? null) : null;
+  // Új tételnél a gyorsválasztó kitölti a nevet, díjat, számlázást.
+  const [preset, setPreset] = useState<{ index: number; for: SubscriptionTarget | null } | null>(
+    null
+  );
+  const chosen = preset && preset.for === active ? presets()[preset.index] : null;
   const formFields = fields(data);
   const source: Record<string, unknown> | null =
     (item as unknown as Record<string, unknown> | null) ??
@@ -116,6 +124,9 @@ export function SubscriptionSheet({
           status: "active",
           startDate: new Date().toISOString().slice(0, 10),
           ...active.defaults,
+          ...(chosen
+            ? { name: chosen.name, fee: chosen.fee ?? null, billing: chosen.billing ?? "monthly" }
+            : {}),
         }
       : null);
   const serviceTitle = (id: unknown) =>
@@ -130,8 +141,30 @@ export function SubscriptionSheet({
         </SheetHeader>
         {source && (
           <div className="flex flex-col gap-6 px-4 pb-6">
+            {!item && (
+              <div className="flex flex-col gap-1.5">
+                <p className="text-muted-foreground text-xs">{st("quickPick")}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {presets().map((p, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      aria-pressed={chosen === p}
+                      onClick={() => setPreset({ index, for: active })}
+                      className={
+                        chosen === p
+                          ? "rounded-full border border-transparent bg-(--crm-accent) px-2.5 py-0.5 text-xs text-white"
+                          : "text-muted-foreground hover:bg-muted rounded-full border px-2.5 py-0.5 text-xs"
+                      }
+                    >
+                      {presetLabel(p)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <RecordForm
-              key={item?.id ?? "new"}
+              key={item?.id ?? `new-${chosen ? presets().indexOf(chosen) : "x"}`}
               fields={formFields}
               initialValues={toFormValues(source, formFields)}
               onCancel={onClose}
@@ -178,11 +211,11 @@ export function SubscriptionSheet({
   );
 }
 
-/** Időszakonkénti „fizetve” pipák (havi díjnál az utolsó 12 hónap). */
+/** Időszakonként „fizetve” pipa és számlafeltöltés (havi díjnál az utolsó 12 hónap). */
 function Payments({ item }: { item: Subscription }) {
   const { update } = useSubscriptions();
+  const [error, setError] = useState<string | null>(null);
   const periods = duePeriods(item, new Date());
-  if (typeof item.fee !== "number" || item.fee <= 0) return null;
   return (
     <section className="flex flex-col gap-2 border-t pt-4">
       <div>
@@ -192,24 +225,75 @@ function Payments({ item }: { item: Subscription }) {
       <ul className="flex flex-col divide-y text-sm">
         {periods.map((period) => {
           const paid = isPaid(item, period);
+          const invoices = invoicesOf(item, period);
           return (
-            <li key={period} className="flex items-center justify-between gap-3 py-1.5">
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={paid}
-                  onChange={(e) => update((d) => setPaid(d, item.id, period, e.target.checked))}
-                  className="size-4 accent-(--crm-accent)"
-                />
-                <span className="first-letter:uppercase">{periodLabel(period)}</span>
-              </label>
-              <span className={paid ? "text-xs text-emerald-600" : "text-muted-foreground text-xs"}>
-                {paid ? `${st("paidOn")}: ${formatDate(item.payments[period])}` : st("unpaid")}
-              </span>
+            <li key={period} className="flex flex-col gap-1.5 py-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={paid}
+                    onChange={(e) => update((d) => setPaid(d, item.id, period, e.target.checked))}
+                    className="size-4 accent-(--crm-accent)"
+                  />
+                  <span className="first-letter:uppercase">{periodLabel(period)}</span>
+                </label>
+                <span className="flex items-center gap-2">
+                  <span
+                    className={paid ? "text-xs text-emerald-600" : "text-muted-foreground text-xs"}
+                  >
+                    {paid
+                      ? `${st("paidOn")}: ${formatDate(item.payments[period]?.paidAt ?? null)}`
+                      : st("unpaid")}
+                  </span>
+                  <UploadButton
+                    compact
+                    folder={folderOf(item, "invoices")}
+                    label={st("invoice")}
+                    onUploaded={(doc) => update((d) => addInvoice(d, item.id, period, doc))}
+                    onError={setError}
+                  />
+                </span>
+              </div>
+              {invoices.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pl-6">
+                  {invoices.map((doc) => (
+                    <DocumentChip
+                      key={doc.id}
+                      doc={doc}
+                      onError={setError}
+                      onRemove={() => update((d) => removeInvoice(d, item.id, period, doc.id))}
+                    />
+                  ))}
+                </div>
+              )}
             </li>
           );
         })}
       </ul>
+      {error && (
+        <p role="alert" className="text-destructive text-xs">
+          {error}
+        </p>
+      )}
     </section>
   );
 }
+
+/** Gyorsválasztó új tételhez: a config `addonSettings.subscriptions.presets` + egyszeri költség. */
+export type Preset = { name: string; fee?: number | null; billing?: Billing };
+
+export function presets(): Preset[] {
+  const raw = crmConfig.addonSettings.subscriptions?.presets;
+  const list = Array.isArray(raw)
+    ? raw.filter(
+        (p): p is Preset => typeof p === "object" && p !== null && typeof p.name === "string"
+      )
+    : [];
+  return [...list, { name: "", billing: "once" }];
+}
+
+const presetLabel = (p: Preset) =>
+  p.name
+    ? `${p.name}${typeof p.fee === "number" ? ` – ${feeLabel({ fee: p.fee, billing: p.billing ?? "monthly" })}` : ""}`
+    : st("oneOff");
