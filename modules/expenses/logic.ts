@@ -2,7 +2,8 @@
 import crmConfig from "@/crm.config";
 import { billingStats, dueByMonth, normalizeBillable, type Billing } from "@/src/crm/billing";
 import { newId } from "@/src/crm/operations";
-import type { Id } from "@/src/crm/types";
+import { contactName } from "@/src/crm/operations";
+import type { Collection, CrmData, Id } from "@/src/crm/types";
 import type { Expense, ExpensesData } from "./types";
 
 export const emptyExpenses = (): ExpensesData => ({ expenses: [] });
@@ -12,7 +13,13 @@ export function normalizeExpenses(raw: unknown): ExpensesData {
   const list = Array.isArray(v.expenses) ? v.expenses : [];
   return {
     expenses: list.map((e) =>
-      normalizeBillable({ ...e, category: e.category ?? "", vendor: e.vendor ?? "" })
+      normalizeBillable({
+        ...e,
+        category: e.category ?? "",
+        vendor: e.vendor ?? "",
+        contactId: e.contactId ?? null,
+        companyId: e.companyId ?? null,
+      })
     ),
   };
 }
@@ -91,6 +98,32 @@ export const updateExpense = (
 ): ExpensesData => ({
   expenses: data.expenses.map((e) => (e.id === id ? fn(e) : e)),
 });
+
+/** Kapcsolat vagy cég törlésekor a hivatkozás kiürül (a kiadás megmarad). */
+export function onCoreRemove(data: ExpensesData, collection: Collection, id: Id): ExpensesData {
+  const key =
+    collection === "contacts" ? "contactId" : collection === "companies" ? "companyId" : null;
+  if (!key) return data;
+  return { expenses: data.expenses.map((e) => (e[key] === id ? { ...e, [key]: null } : e)) };
+}
+
+/** Egy kapcsolat vagy cég kiadásai. */
+export const expensesOf = (data: ExpensesData, ref: { contactId?: Id; companyId?: Id }) =>
+  data.expenses.filter(
+    (e) =>
+      (ref.contactId && e.contactId === ref.contactId) ||
+      (ref.companyId && e.companyId === ref.companyId)
+  );
+
+/** Kinek fizetünk: a kapcsolt kapcsolat / cég neve, különben a szabad szöveg. */
+export function payeeLabel(core: CrmData, e: Expense): string {
+  const contact = core.contacts.find((c) => c.id === e.contactId);
+  const company = core.companies.find((c) => c.id === e.companyId);
+  const linked = [contact ? contactName(contact, crmConfig.locale) : "", company?.name ?? ""]
+    .filter(Boolean)
+    .join(" · ");
+  return linked || e.vendor;
+}
 
 export const expenseStats = (data: ExpensesData, today: Date) => billingStats(data.expenses, today);
 

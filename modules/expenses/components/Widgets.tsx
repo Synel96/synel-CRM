@@ -1,10 +1,20 @@
-import { CircleAlertIcon, CircleCheckIcon, ReceiptIcon, WalletCardsIcon } from "lucide-react";
+import {
+  CircleAlertIcon,
+  CircleCheckIcon,
+  PlusIcon,
+  ReceiptIcon,
+  WalletCardsIcon,
+} from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { KpiCard, KpiGrid } from "@/components/crm/Page";
 import { isPaid, isRunning, isUpcoming, periodOf, withPaid } from "@/src/crm/billing";
 import { formatMoney } from "@/src/crm/i18n";
 import { xt } from "../i18n";
-import { expenseStats, updateExpense } from "../logic";
+import { expenseStats, expensesOf, updateExpense } from "../logic";
+import { ExpenseSheet, type ExpenseTarget } from "./ExpenseSheet";
+import type { Id } from "@/src/crm/types";
 import type { Expense } from "../types";
 import { useExpenses } from "../useExpenses";
 
@@ -90,3 +100,58 @@ export function ExpensesDashboardWidget() {
     </KpiGrid>
   );
 }
+
+/** „Kiadások” szekció a kapcsolat és a cég ablakában. */
+export function ClientExpenses({ contactId, companyId }: { contactId?: Id; companyId?: Id }) {
+  const { expenses } = useExpenses();
+  const [target, setTarget] = useState<ExpenseTarget | null>(null);
+  const items = expensesOf(expenses, { contactId, companyId });
+  return (
+    <section className="flex flex-col gap-2 border-t pt-4">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold">
+          {xt("panelTitle")}{" "}
+          <span className="text-muted-foreground font-normal">({items.length})</span>
+        </h3>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            setTarget({
+              mode: "new",
+              defaults: { contactId: contactId ?? null, companyId: companyId ?? null },
+            })
+          }
+        >
+          <PlusIcon /> {xt("new")}
+        </Button>
+      </div>
+      {items.length > 0 && (
+        <ul className="flex flex-col divide-y text-sm">
+          {items.map((e) => (
+            <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
+              <button
+                type="button"
+                onClick={() => setTarget({ mode: "edit", id: e.id })}
+                className="min-w-0 flex-1 truncate text-left hover:text-(--crm-accent) hover:underline"
+              >
+                {e.name}
+              </button>
+              <span className="tabular-nums">{amountLabel(e)}</span>
+              <ThisPeriodCheckbox item={e} />
+              <StatusBadge item={e} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <ExpenseSheet target={target} onClose={() => setTarget(null)} />
+    </section>
+  );
+}
+
+export const ContactExpenses = ({ contactId }: { contactId: Id }) => (
+  <ClientExpenses contactId={contactId} />
+);
+export const CompanyExpenses = ({ companyId }: { companyId: Id }) => (
+  <ClientExpenses companyId={companyId} />
+);

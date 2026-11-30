@@ -12,7 +12,9 @@ import { RecordForm } from "@/components/crm/RecordForm";
 import type { Billing } from "@/src/crm/billing";
 import { fromFormValues, toFormValues, type FormField } from "@/src/crm/fields";
 import { formatMoney } from "@/src/crm/i18n";
-import type { Id } from "@/src/crm/types";
+import { contactName } from "@/src/crm/operations";
+import type { CrmData, Id } from "@/src/crm/types";
+import crmConfig from "@/crm.config";
 import { xt } from "../i18n";
 import {
   categories,
@@ -34,7 +36,13 @@ const field = (f: Omit<FormField, "required"> & { required?: boolean }): FormFie
   ...f,
 });
 
-function fields(): FormField[] {
+function fields(core: CrmData): FormField[] {
+  const contacts = core.contacts
+    .map((c) => ({ value: c.id, label: contactName(c, crmConfig.locale) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  const companies = core.companies
+    .map((c) => ({ value: c.id, label: c.name }))
+    .sort((a, b) => a.label.localeCompare(b.label));
   return [
     field({ name: "name", label: xt("name"), type: "text", required: true, hint: xt("nameHint") }),
     field({
@@ -54,7 +62,11 @@ function fields(): FormField[] {
         label: xt(`billing.${b}`),
       })),
     }),
-    field({ name: "vendor", label: xt("vendor"), type: "text" }),
+    field({ name: "contactId", label: xt("contact"), type: "relation", options: contacts }),
+    ...(crmConfig.modules.companies
+      ? [field({ name: "companyId", label: xt("company"), type: "relation", options: companies })]
+      : []),
+    field({ name: "vendor", label: xt("vendor"), type: "text", hint: xt("vendorHint") }),
     field({ name: "startDate", label: xt("startDate"), type: "date" }),
     field({ name: "endDate", label: xt("endDate"), type: "date", hint: xt("endDateHint") }),
     field({
@@ -83,7 +95,7 @@ export function ExpenseSheet({
   target: ExpenseTarget | null;
   onClose: () => void;
 }) {
-  const { expenses, update } = useExpenses();
+  const { data, expenses, update } = useExpenses();
   // Bezáráskor a tartalom a kicsúszó animáció végéig látható marad.
   const [lastTarget, setLastTarget] = useState(target);
   if (target !== null && target !== lastTarget) setLastTarget(target);
@@ -93,7 +105,7 @@ export function ExpenseSheet({
 
   const item =
     active?.mode === "edit" ? (expenses.expenses.find((e) => e.id === active.id) ?? null) : null;
-  const formFields = fields();
+  const formFields = fields(data);
   const source: Record<string, unknown> | null = item
     ? (item as unknown as Record<string, unknown>)
     : active?.mode === "new"
@@ -164,6 +176,8 @@ export function ExpenseSheet({
                   name: String(patch.name ?? "").trim(),
                   category: String(patch.category ?? ""),
                   vendor: String(patch.vendor ?? "").trim(),
+                  contactId: (patch.contactId as string | null) ?? null,
+                  companyId: (patch.companyId as string | null) ?? item?.companyId ?? null,
                   fee: (patch.fee as number | null) ?? null,
                   billing: patch.billing as Billing,
                   startDate: (patch.startDate as string | null) ?? null,
