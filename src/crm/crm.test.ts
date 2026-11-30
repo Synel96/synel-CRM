@@ -309,9 +309,14 @@ describe("menücsoportok", () => {
 
   it("kikapcsolt mag-modulok nem jelennek meg", async () => {
     const { buildNav } = await import("./nav");
-    const cfg = { ...crmConfig, modules: { companies: false, deals: false, tasks: false } };
+    const cfg = {
+      ...crmConfig,
+      modules: { companies: false, deals: false, tasks: false, charts: false },
+    };
     const business = buildNav(cfg, []).find((s) => s.id === "business")!;
     expect(business.items.map((i) => i.id)).toEqual(["contacts"]);
+    const top = buildNav(cfg, []).find((s) => s.id === "top")!;
+    expect(top.items.map((i) => i.id)).toEqual(["dashboard"]);
   });
 
   it("widgetek csoport szerint", async () => {

@@ -16,6 +16,7 @@ import gallery from "@/modules/gallery";
 import menu from "@/modules/menu";
 import offers from "@/modules/offers";
 import subscriptions from "@/modules/subscriptions";
+import expenses from "@/modules/expenses";
 import type { CrmAddon } from "./addons";
 
 // Függvényben, nem modulszinten: így a körkörös importok (bővítmény →
@@ -28,6 +29,7 @@ function available(): CrmAddon[] {
   const all = [
     realEstate,
     subscriptions,
+    expenses,
     services,
     projects,
     menu,

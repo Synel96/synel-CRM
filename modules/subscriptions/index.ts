@@ -16,7 +16,15 @@ import {
   SubscriptionsDashboardWidget,
 } from "./components/Widgets";
 import { st } from "./i18n";
-import { emptySubscriptions, normalizeSubscriptions, onCoreRemove, stats } from "./logic";
+import {
+  emptySubscriptions,
+  feesByMonth,
+  normalizeSubscriptions,
+  onCoreRemove,
+  receivedByMonth,
+  stats,
+} from "./logic";
+import { monthLabel } from "./format";
 import { ADDON_ID, type SubscriptionsData } from "./types";
 
 export default defineAddon<SubscriptionsData>({
@@ -42,6 +50,28 @@ export default defineAddon<SubscriptionsData>({
     { label: st("plural"), count: data.subscriptions.length },
     { label: st("widget.active"), count: stats(data, new Date()).active },
   ],
+  revenue: (data, _core, months) => [
+    { id: "subscription-fees", label: st("chart.received"), values: receivedByMonth(data, months) },
+  ],
+  charts: (data, _core, months) => {
+    const fees = feesByMonth(data, months, new Date());
+    return [
+      {
+        id: "subscription-fees",
+        title: st("chart.title"),
+        description: st("chart.description"),
+        kind: "column",
+        unit: "money",
+        stacked: true,
+        categories: months,
+        categoryLabels: months.map(monthLabel),
+        series: [
+          { id: "paid", label: st("paid"), values: fees.paid },
+          { id: "unpaid", label: st("widget.outstanding"), values: fees.unpaid },
+        ],
+      },
+    ];
+  },
   DashboardWidget: SubscriptionsDashboardWidget,
   ContactPanel: ContactSubscriptions,
   CompanyPanel: CompanySubscriptions,

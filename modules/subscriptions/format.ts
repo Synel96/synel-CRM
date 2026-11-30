@@ -2,7 +2,6 @@ import crmConfig from "@/crm.config";
 import { contactName } from "@/src/crm/operations";
 import { formatMoney } from "@/src/crm/i18n";
 import type { CrmData } from "@/src/crm/types";
-import { periodParts } from "./logic";
 import { st } from "./i18n";
 import type { Subscription } from "./types";
 
@@ -21,19 +20,12 @@ export function clientLabel(core: CrmData, s: Subscription): string {
     .join(" · ");
 }
 
-const monthFmt = new Intl.DateTimeFormat(crmConfig.locale === "hu" ? "hu-HU" : "en-GB", {
+const shortMonth = new Intl.DateTimeFormat(crmConfig.locale === "hu" ? "hu-HU" : "en-GB", {
   year: "numeric",
-  month: "long",
+  month: "short",
 });
-
-/** „2026. november”, „2026” vagy „Egyszeri díj”. */
-export function periodLabel(period: string): string {
-  if (period === "once") return st("once");
-  const { year, month } = periodParts(period);
-  return month ? monthFmt.format(new Date(year, month - 1, 1)) : String(year);
-}
-
-export function fileSize(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1).replace(".", crmConfig.locale === "hu" ? "," : ".")} MB`;
+/** Diagram-felirat egy hónap-kulcshoz („2026-11” → „2026. nov.”). */
+export function monthLabel(key: string): string {
+  const [y, m] = key.split("-").map(Number);
+  return shortMonth.format(new Date(y, m - 1, 1));
 }

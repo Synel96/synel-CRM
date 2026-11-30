@@ -89,8 +89,10 @@ export const crmConfigSchema = z
         companies: z.boolean().default(true),
         deals: z.boolean().default(true),
         tasks: z.boolean().default(true),
+        /** Diagramok oldal (bevétel, ajánlatok, új kapcsolatok havonta). */
+        charts: z.boolean().default(true),
       })
-      .default({ companies: true, deals: true, tasks: true }),
+      .default({ companies: true, deals: true, tasks: true, charts: true }),
     /**
      * Bekapcsolt bővítmények id-jai (pl. ["real-estate"]). Az elérhető
      * bővítmények listája: src/crm/addon-registry.ts

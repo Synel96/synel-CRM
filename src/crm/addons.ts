@@ -7,6 +7,7 @@
  */
 import type { LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
+import type { ChartSeries, ChartSpec } from "./charts";
 import type { CrmConfig } from "./config";
 import type { Collection, CrmData, Id, RelatedRef } from "./types";
 
@@ -49,6 +50,13 @@ export interface CrmAddon<D = unknown> {
   relatedHref?: (ref: RelatedRef) => string | undefined;
   /** Rövid összesítő a Beállítások oldalra (pl. „12 ingatlan”). */
   summary?: (data: D) => { label: string; count: number }[];
+
+  /** Bevételi adatsor(ok) a Diagramok „Bevétel havonta” diagramjába (hónapok szerint). */
+  revenue?: (data: D, core: CrmData, months: string[]) => ChartSeries[];
+  /** Kiadási adatsor(ok) a „Bevétel és kiadás havonta” diagramba (hónapok szerint). */
+  expenses?: (data: D, core: CrmData, months: string[]) => ChartSeries[];
+  /** Saját diagramok a Diagramok oldalra. */
+  charts?: (data: D, core: CrmData, months: string[]) => ChartSpec[];
 
   /** Widget az Áttekintés oldalra. */
   DashboardWidget?: ComponentType;
