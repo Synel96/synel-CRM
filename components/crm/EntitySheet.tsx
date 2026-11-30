@@ -16,6 +16,7 @@ import { PencilIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { activeAddons } from "@/src/crm/addon-registry";
 import { RecordForm } from "./RecordForm";
+import { withQuickCreate } from "./quickCreateFields";
 import { RecordStats, RecordView, type RecordStat } from "./RecordView";
 
 export type SheetTarget =
@@ -61,7 +62,9 @@ export function EntitySheet<C extends Collection>({
 
   const records = data[collection] as RecordOf<C>[];
   const record = active?.mode === "edit" ? (records.find((r) => r.id === active.id) ?? null) : null;
-  const fields = fieldsFor(entity, crmConfig, data);
+  const baseFields = fieldsFor(entity, crmConfig, data);
+  // Az űrlapon „+ Új kapcsolat / cég” – az áttekintő nézetnek nem kell.
+  const fields = withQuickCreate(baseFields, store);
   const source =
     record ?? (active?.mode === "new" ? { custom: {}, ...(active.defaults ?? {}) } : null);
 

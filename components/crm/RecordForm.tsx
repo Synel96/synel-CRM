@@ -3,6 +3,7 @@ import { accentButton } from "./Page";
 import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
 import { MarkdownEditor } from "./MarkdownEditor";
+import { QuickCreate } from "./QuickCreate";
 import { Input, Label, NativeSelect, Textarea } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { t } from "@/src/crm/i18n";
@@ -101,6 +102,13 @@ export function RecordForm({
                     {f.help && <HelpTip label={f.label}>{f.help}</HelpTip>}
                   </span>
                   <FieldInput field={f} id={id} value={String(value ?? "")} onChange={set} />
+                  {f.quickCreate && (
+                    <QuickCreate
+                      def={f.quickCreate}
+                      form={values}
+                      onCreated={(newId) => set(f.name, newId)}
+                    />
+                  )}
                 </>
               )}
               {f.hint && !error && <p className="text-muted-foreground text-xs">{f.hint}</p>}
