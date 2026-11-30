@@ -3,7 +3,7 @@
  * dokumentumok kezelése, a {{változók}} kitöltése és a nyomtatható HTML
  * összeállítása a közös fejléccel.
  */
-import { newId } from "@/src/crm/operations";
+import { createRecord, newId } from "@/src/crm/operations";
 import type { Collection, CrmData, Id } from "@/src/crm/types";
 import {
   DOC_KINDS,
@@ -294,6 +294,69 @@ export function onCoreRemove(data: DocumentsData, collection: Collection, id: Id
     ...data,
     documents: data.documents.map((d) => (d[key] === id ? { ...d, [key]: null } : d)),
   };
+}
+
+// ─── Új ügyfél az űrlapból ─────────────────────────────────────────────
+
+export type NewClientInput = {
+  company: { name: string; address: string; website: string; custom: Record<string, string> };
+  contact: { lastName: string; firstName: string; jobTitle: string; email: string; phone: string };
+};
+
+export const emptyNewClient = (): NewClientInput => ({
+  company: { name: "", address: "", website: "", custom: {} },
+  contact: { lastName: "", firstName: "", jobTitle: "", email: "", phone: "" },
+});
+
+/** Van-e mit menteni (cégnév vagy a kapcsolattartó neve). */
+export const hasNewClient = (c: NewClientInput) =>
+  !!(c.company.name.trim() || c.contact.lastName.trim() || c.contact.firstName.trim());
+
+const trimAll = <T extends Record<string, string>>(o: T): T =>
+  Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.trim()])) as T;
+
+/**
+ * Új ügyfél felvétele a dokumentum űrlapjából: cég (ha van cégnév) és
+ * kapcsolattartó (ha van név), a kapcsolattartó a céghez kötve.
+ */
+export function addClient(
+  core: CrmData,
+  input: NewClientInput,
+  now = new Date()
+): { core: CrmData; companyId: Id | null; contactId: Id | null } {
+  let data = core;
+  let companyId: Id | null = null;
+  let contactId: Id | null = null;
+  const company = trimAll({
+    name: input.company.name,
+    address: input.company.address,
+    website: input.company.website,
+  });
+  if (company.name) {
+    const custom = Object.fromEntries(
+      Object.entries(trimAll(input.company.custom)).filter(([, v]) => v !== "")
+    );
+    const res = createRecord(
+      data,
+      "companies",
+      { ...company, email: "", phone: "", industry: "", notes: "", custom },
+      now
+    );
+    data = res.data;
+    companyId = res.record.id;
+  }
+  const contact = trimAll(input.contact);
+  if (contact.lastName || contact.firstName) {
+    const res = createRecord(
+      data,
+      "contacts",
+      { ...contact, companyId, tags: [], notes: "", custom: {} },
+      now
+    );
+    data = res.data;
+    contactId = res.record.id;
+  }
+  return { core: data, companyId, contactId };
 }
 
 // ─── Változók ──────────────────────────────────────────────────────────

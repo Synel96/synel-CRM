@@ -18,15 +18,25 @@ import { contactName } from "@/src/crm/operations";
 import type { CrmData, Id } from "@/src/crm/types";
 import { dt } from "../i18n";
 import {
+  addClient,
   allTemplates,
   documentFromTemplate,
+  emptyNewClient,
+  hasNewClient,
   removeDocument,
   saveDocument,
   updateDocument,
   type ClientRef,
+  type NewClientInput,
 } from "../logic";
 import { builtInTemplates } from "../settings";
-import { DOC_STATUSES, type CrmDocument, type DocStatus } from "../types";
+import {
+  ADDON_ID,
+  DOC_STATUSES,
+  type CrmDocument,
+  type DocStatus,
+  type DocumentsData,
+} from "../types";
 import { useDocuments } from "../useDocuments";
 import { Field, FieldInput, Tabs, VariableHelp } from "./Editors";
 import { DocumentPreview, printHtml, useDocumentHtml } from "./Preview";
@@ -136,6 +146,60 @@ function ClientFields({
   );
 }
 
+/** Új ügyfél adatai közvetlenül az űrlapon: cég és kapcsolattartó. */
+function NewClientFields({
+  value,
+  onChange,
+}: {
+  value: NewClientInput;
+  onChange: (v: NewClientInput) => void;
+}) {
+  const company = (patch: Partial<NewClientInput["company"]>) =>
+    onChange({ ...value, company: { ...value.company, ...patch } });
+  const contact = (patch: Partial<NewClientInput["contact"]>) =>
+    onChange({ ...value, contact: { ...value.contact, ...patch } });
+  const customFields = crmConfig.customFields.company.filter(
+    (f) => f.type === "text" || f.type === "number"
+  );
+  const input = (id: string, label: string, v: string, set: (v: string) => void, type = "text") => (
+    <Field key={id} id={id} label={label}>
+      <Input id={id} type={type} value={v} onChange={(e) => set(e.target.value)} />
+    </Field>
+  );
+  return (
+    <>
+      <p className="text-muted-foreground text-xs sm:col-span-2">{dt("newClientHint")}</p>
+      {crmConfig.modules.companies && (
+        <>
+          <h3 className="text-sm font-semibold sm:col-span-2">{dt("company")}</h3>
+          {input("nc-company", dt("companyName"), value.company.name, (name) => company({ name }))}
+          {input("nc-address", dt("companyAddress"), value.company.address, (address) =>
+            company({ address })
+          )}
+          {input("nc-website", dt("website"), value.company.website, (website) =>
+            company({ website })
+          )}
+          {customFields.map((f) =>
+            input(`nc-custom-${f.key}`, f.label, value.company.custom[f.key] ?? "", (v) =>
+              company({ custom: { ...value.company.custom, [f.key]: v } })
+            )
+          )}
+        </>
+      )}
+      <h3 className="text-sm font-semibold sm:col-span-2">{dt("contact")}</h3>
+      {input("nc-last", dt("lastName"), value.contact.lastName, (lastName) =>
+        contact({ lastName })
+      )}
+      {input("nc-first", dt("firstName"), value.contact.firstName, (firstName) =>
+        contact({ firstName })
+      )}
+      {input("nc-job", dt("jobTitle"), value.contact.jobTitle, (jobTitle) => contact({ jobTitle }))}
+      {input("nc-email", dt("email"), value.contact.email, (email) => contact({ email }), "email")}
+      {input("nc-phone", dt("phone"), value.contact.phone, (phone) => contact({ phone }), "tel")}
+    </>
+  );
+}
+
 /** Új dokumentum: sablon + ügyfél választása, majd megnyílik a szerkesztő. */
 function NewDocument({
   defaults,
@@ -146,8 +210,11 @@ function NewDocument({
   onCreated: (id: Id) => void;
   onCancel: () => void;
 }) {
-  const { data, docs, update } = useDocuments();
+  const { data, docs, update, store } = useDocuments();
   const templates = allTemplates(docs, builtInTemplates());
+  const [mode, setMode] = useState<"existing" | "new">("existing");
+  const [newClient, setNewClient] = useState<NewClientInput>(emptyNewClient);
+  const [error, setError] = useState<string | null>(null);
   const [templateId, setTemplateId] = useState(defaults.templateId ?? templates[0]?.id ?? "");
   const [ref, setRef] = useState<ClientRef>({
     companyId: defaults.companyId ?? null,
@@ -159,7 +226,14 @@ function NewDocument({
     dealId: defaults.dealId ?? null,
   });
   const template = templates.find((t) => t.id === templateId);
-  const client = clientLabel(data, ref);
+  const client =
+    mode === "new"
+      ? newClient.company.name.trim() ||
+        [newClient.contact.lastName, newClient.contact.firstName]
+          .map((x) => x.trim())
+          .filter(Boolean)
+          .join(" ")
+      : clientLabel(data, ref);
   const name = template ? [template.name, client].filter(Boolean).join(" – ") : "";
 
   if (templates.length === 0) {
@@ -171,9 +245,29 @@ function NewDocument({
       onSubmit={(e) => {
         e.preventDefault();
         if (!template) return;
-        const doc = documentFromTemplate(template, ref, name);
-        update((d) => saveDocument(d, doc));
-        onCreated(doc.id);
+        if (mode === "existing") {
+          const doc = documentFromTemplate(template, ref, name);
+          update((d) => saveDocument(d, doc));
+          onCreated(doc.id);
+          return;
+        }
+        if (!hasNewClient(newClient)) {
+          setError(dt("newClientRequired"));
+          return;
+        }
+        // Cég, kapcsolattartó és dokumentum egyetlen mentéssel.
+        let id = "";
+        store.updateAddon<DocumentsData>(ADDON_ID, (d, core) => {
+          const added = addClient(core, newClient);
+          const doc = documentFromTemplate(
+            template,
+            { companyId: added.companyId, contactId: added.contactId, dealId: ref.dealId },
+            name
+          );
+          id = doc.id;
+          return [saveDocument(d, doc), added.core];
+        });
+        onCreated(id);
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
@@ -190,8 +284,36 @@ function NewDocument({
             ))}
           </NativeSelect>
         </Field>
-        <ClientFields core={data} value={ref} onChange={(p) => setRef((r) => ({ ...r, ...p }))} />
+        <div className="sm:col-span-2">
+          <Tabs<"existing" | "new">
+            value={mode}
+            onChange={(m) => {
+              setMode(m);
+              setError(null);
+            }}
+            tabs={[
+              { id: "existing", label: dt("existingClient") },
+              { id: "new", label: dt("newClient") },
+            ]}
+          />
+        </div>
+        {mode === "existing" ? (
+          <ClientFields core={data} value={ref} onChange={(p) => setRef((r) => ({ ...r, ...p }))} />
+        ) : (
+          <NewClientFields
+            value={newClient}
+            onChange={(v) => {
+              setNewClient(v);
+              setError(null);
+            }}
+          />
+        )}
       </div>
+      {error && (
+        <p role="alert" className="text-destructive text-sm">
+          {error}
+        </p>
+      )}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel}>
           {t("common.cancel")}
