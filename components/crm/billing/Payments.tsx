@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  checkablePeriod,
   duePeriods,
   invoicesOf,
   isPaid,
@@ -41,6 +42,9 @@ export function Payments<T extends Billable>({
   const [error, setError] = useState<string | null>(null);
   const today = new Date();
   const periods = duePeriods(item, today);
+  // Hamarosan induló tételnél az első időszak is jelölhető (előre utalás).
+  const first = checkablePeriod(item, today);
+  if (first && !periods.includes(first)) periods.unshift(first);
   return (
     <section className="flex flex-col gap-2 border-t pt-4">
       <div>
