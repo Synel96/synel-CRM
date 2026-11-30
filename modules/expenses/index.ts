@@ -8,7 +8,7 @@
  */
 import { ReceiptIcon } from "lucide-react";
 import { defineAddon } from "@/src/crm/addons";
-import { ExpensesDashboardWidget } from "./components/Widgets";
+import { CompanyExpenses, ContactExpenses, ExpensesDashboardWidget } from "./components/Widgets";
 import { xt } from "./i18n";
 import {
   byCategory,
@@ -16,6 +16,7 @@ import {
   expensesByMonth,
   expenseStats,
   normalizeExpenses,
+  onCoreRemove,
 } from "./logic";
 import { ADDON_ID, type ExpensesData } from "./types";
 
@@ -26,6 +27,7 @@ export default defineAddon<ExpensesData>({
   nav: () => [{ id: "expenses", href: "/expenses", label: xt("nav.expenses"), icon: ReceiptIcon }],
   emptyData: emptyExpenses,
   normalize: normalizeExpenses,
+  onCoreRemove,
   relatedLabel: (data, ref) =>
     ref.type === "expense" ? data.expenses.find((e) => e.id === ref.id)?.name : undefined,
   relatedHref: (ref) =>
@@ -57,4 +59,6 @@ export default defineAddon<ExpensesData>({
     ];
   },
   DashboardWidget: ExpensesDashboardWidget,
+  ContactPanel: ContactExpenses,
+  CompanyPanel: CompanyExpenses,
 });

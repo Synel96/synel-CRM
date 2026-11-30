@@ -10,7 +10,7 @@ import { isPaid, isRunning, periodOf } from "@/src/crm/billing";
 import { t } from "@/src/crm/i18n";
 import { matchesQuery } from "@/src/crm/operations";
 import { xt } from "../../i18n";
-import { categories } from "../../logic";
+import { categories, payeeLabel } from "../../logic";
 import type { Expense } from "../../types";
 import { useExpenses } from "../../useExpenses";
 import { ExpenseSheet, type ExpenseTarget } from "../../components/ExpenseSheet";
@@ -24,7 +24,7 @@ import {
 type Filter = "" | "active" | "unpaid";
 
 export default function Page() {
-  const { expenses } = useExpenses();
+  const { data, expenses } = useExpenses();
   const { urlParsed } = usePageContext();
   const [target, setTarget] = useUrlTarget<ExpenseTarget>();
   const [query, setQuery] = useState("");
@@ -48,13 +48,18 @@ export default function Page() {
       return true;
     })
     .filter((e) => !category || e.category === category)
-    .filter((e) => matchesQuery(query, e.name, e.vendor, e.category))
+    .filter((e) => matchesQuery(query, e.name, payeeLabel(data, e), e.category))
     .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
 
   const columns: Column<Expense>[] = [
     { key: "name", header: xt("name"), cell: (e) => e.name },
     { key: "category", header: xt("category"), hideOnMobile: true, cell: (e) => e.category || "—" },
-    { key: "vendor", header: xt("vendor"), hideOnMobile: true, cell: (e) => e.vendor || "—" },
+    {
+      key: "payee",
+      header: xt("payee"),
+      hideOnMobile: true,
+      cell: (e) => payeeLabel(data, e) || "—",
+    },
     {
       key: "fee",
       header: xt("fee"),

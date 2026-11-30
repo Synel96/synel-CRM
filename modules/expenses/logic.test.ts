@@ -4,6 +4,8 @@ import {
   byCategory,
   expenseStats,
   expensesByMonth,
+  expensesOf,
+  onCoreRemove,
   normalizeExpenses,
   saveExpense,
   updateExpense,
@@ -16,6 +18,8 @@ const base: ExpenseInput = {
   name: "Tárhely",
   category: "Tárhely és domain",
   vendor: "Rackhost",
+  contactId: null,
+  companyId: null,
   fee: 5_000,
   billing: "monthly",
   startDate: "2026-09-01",
@@ -74,6 +78,16 @@ describe("kiadások", () => {
       ["Eszköz", 400_000],
       ["Tárhely és domain", 15_000],
     ]);
+  });
+
+  it("kapcsolathoz / céghez köthető; törléskor a hivatkozás kiürül", () => {
+    let data = add({ name: "Alvállalkozó", contactId: "c1", companyId: "co1" });
+    data = add({ name: "Másik" }, data);
+    expect(expensesOf(data, { contactId: "c1" }).map((e) => e.name)).toEqual(["Alvállalkozó"]);
+    expect(expensesOf(data, { companyId: "co1" })).toHaveLength(1);
+    const after = onCoreRemove(data, "companies", "co1");
+    expect(after.expenses[0].companyId).toBeNull();
+    expect(after.expenses).toHaveLength(2);
   });
 
   it("hiányos mentés normalizálása", () => {
