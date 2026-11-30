@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { emptyData, type CrmData } from "@/src/crm/types";
 import {
+  addClient,
   allTemplates,
+  emptyNewClient,
+  hasNewClient,
   documentFromTemplate,
   documentHtml,
   documentsOf,
@@ -140,6 +143,33 @@ describe("dokumentumok", () => {
     expect(normalizeDocuments({ provider: { taxNumber: 123, bad: {} } }).provider).toEqual({
       taxNumber: "123",
     });
+  });
+
+  it("új ügyfél az űrlapból: cég + hozzá kötött kapcsolattartó, vagy csak magánszemély", () => {
+    const input = emptyNewClient();
+    expect(hasNewClient(input)).toBe(false);
+    input.company = {
+      name: " Bellabau Kft. ",
+      address: "Sopron",
+      website: "",
+      custom: { taxNumber: "1", x: " " },
+    };
+    input.contact = { lastName: "Kovács", firstName: "Dániel", jobTitle: "", email: "", phone: "" };
+    const r = addClient(core(), input, NOW);
+    const company = r.core.companies.find((c) => c.id === r.companyId);
+    const contact = r.core.contacts.find((c) => c.id === r.contactId);
+    expect(company).toMatchObject({
+      name: "Bellabau Kft.",
+      address: "Sopron",
+      custom: { taxNumber: "1" },
+    });
+    expect(contact).toMatchObject({ lastName: "Kovács", companyId: r.companyId });
+
+    const only = emptyNewClient();
+    only.contact.lastName = "Nagy";
+    const r2 = addClient(core(), only, NOW);
+    expect(r2.companyId).toBeNull();
+    expect(r2.core.contacts.find((c) => c.id === r2.contactId)?.companyId).toBeNull();
   });
 
   it("normalizálás: hiányzó mezők pótlása", () => {
