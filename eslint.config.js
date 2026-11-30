@@ -23,5 +23,7 @@ export default tseslint.config(
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
     },
-  }
+  },
+  // Node-szkriptek (pl. scripts/pwa-icons.mjs)
+  { files: ["scripts/**/*.{js,mjs}"], languageOptions: { globals: globals.node } }
 );
