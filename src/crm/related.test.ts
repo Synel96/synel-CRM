@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import services from "@/modules/services";
 import { relatedHref } from "./related";
 
 describe("relatedHref", () => {
@@ -8,8 +9,13 @@ describe("relatedHref", () => {
     expect(relatedHref({ type: "deal", id: "d1" })).toBe("/deals?id=d1");
   });
 
-  it("bővítmény rekordja a bővítmény oldalára visz; ismeretlen típusnál nincs link", () => {
-    expect(relatedHref({ type: "service", id: "s1" })).toBe("/services?id=s1");
+  it("tartalmi bővítmény rekordja a bővítmény oldalára visz", () => {
+    // A bővítmény saját linkje (a config-tól függetlenül, hogy ügyfélrepóban is fusson).
+    expect(services.relatedHref?.({ type: "service", id: "s1" })).toBe("/services?id=s1");
+    expect(services.relatedHref?.({ type: "post", id: "s1" })).toBeUndefined();
+  });
+
+  it("ismeretlen típusnál nincs link", () => {
     expect(relatedHref({ type: "ismeretlen", id: "1" })).toBeUndefined();
     expect(relatedHref(null)).toBeUndefined();
   });
