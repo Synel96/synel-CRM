@@ -175,17 +175,39 @@ export function monthlyValue(s: Subscription): number {
   return 0;
 }
 
+/** Aktív, de a kezdete még a jövőben van (pl. jövő hónaptól indul). */
+export function isUpcoming(s: Subscription, today: Date): boolean {
+  const start = parseDay(s.startDate);
+  return s.status === "active" && start !== null && start > today;
+}
+
+/**
+ * Összesítés az aktuális időszakra. Esedékes: minden futó, díjas tétel a
+ * mostani időszakában (havi díj e hónapban, éves díj idén, egyszeri tétel).
+ */
 export function stats(data: SubscriptionsData, today: Date) {
   const running = data.subscriptions.filter((s) => isRunning(s, today));
   const recurring = running.filter((s) => s.billing !== "once");
-  const due = recurring.filter((s) => typeof s.fee === "number" && s.fee > 0);
+  const due = running.filter((s) => typeof s.fee === "number" && s.fee > 0);
   const paid = due.filter((s) => isPaid(s, periodOf(s.billing, today)));
+  const unpaid = due.filter((s) => !paid.includes(s));
+  const upcoming = data.subscriptions.filter((s) => isUpcoming(s, today));
+  const sum = (list: Subscription[]) => list.reduce((total, s) => total + (s.fee ?? 0), 0);
   return {
     active: running.length,
-    monthlyRevenue: Math.round(recurring.reduce((sum, s) => sum + monthlyValue(s), 0)),
+    monthlyRevenue: Math.round(recurring.reduce((total, s) => total + monthlyValue(s), 0)),
+    /** Esedékes összeg és tételszám ebben az időszakban. */
+    expected: sum(due),
     dueThisPeriod: due.length,
+    /** Ebből már kifizetve. */
+    received: sum(paid),
     paidThisPeriod: paid.length,
-    unpaid: due.filter((s) => !paid.includes(s)),
+    /** Utalásra vár. */
+    outstanding: sum(unpaid),
+    unpaid,
+    /** Később induló szerződések (havi értéken). */
+    upcoming,
+    upcomingMonthly: Math.round(upcoming.reduce((total, s) => total + monthlyValue(s), 0)),
   };
 }
 

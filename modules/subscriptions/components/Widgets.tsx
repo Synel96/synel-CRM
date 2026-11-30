@@ -1,4 +1,5 @@
 import {
+  BanknoteIcon,
   CircleAlertIcon,
   CircleCheckIcon,
   FileSignatureIcon,
@@ -12,7 +13,7 @@ import { KpiCard, KpiGrid } from "@/components/crm/Page";
 import { formatMoney } from "@/src/crm/i18n";
 import type { Id } from "@/src/crm/types";
 import { st } from "../i18n";
-import { isPaid, isRunning, periodOf, setPaid, stats, subscriptionsOf } from "../logic";
+import { isPaid, isRunning, isUpcoming, periodOf, setPaid, stats, subscriptionsOf } from "../logic";
 import { feeLabel } from "../format";
 import type { Subscription } from "../types";
 import { useSubscriptions } from "../useSubscriptions";
@@ -44,40 +45,58 @@ export function ThisPeriodCheckbox({ item }: { item: Subscription }) {
 }
 
 export function StatusBadge({ item }: { item: Subscription }) {
+  if (isUpcoming(item, new Date())) return <Badge variant="accent">{st("status.upcoming")}</Badge>;
   const running = isRunning(item, new Date());
   if (item.status === "active" && running)
     return <Badge variant="success">{st("status.active")}</Badge>;
   return <Badge variant="outline">{st(`status.${item.status}`)}</Badge>;
 }
 
-/** Áttekintés: havi bevétel, aktív szerződések, e havi befizetések. */
+/** Áttekintés (és a Szerződések oldal teteje): bevétel, utalásra váró és befolyt összeg. */
 export function SubscriptionsDashboardWidget() {
   const { subs } = useSubscriptions();
   const s = stats(subs, new Date());
   if (subs.subscriptions.length === 0) return null;
+  const soon = s.upcoming.length;
   return (
-    <KpiGrid count={3}>
+    <KpiGrid count={4}>
       <KpiCard
         label={st("widget.revenue")}
         value={formatMoney(s.monthlyRevenue)}
         icon={WalletIcon}
         tone="success"
         valueTone={s.monthlyRevenue > 0 ? "success" : "muted"}
+        hint={
+          s.upcomingMonthly > 0
+            ? `+ ${formatMoney(s.upcomingMonthly)} ${st("widget.upcoming")}`
+            : undefined
+        }
+        href="/subscriptions"
+      />
+      <KpiCard
+        label={st("widget.outstanding")}
+        value={formatMoney(s.outstanding)}
+        icon={s.outstanding > 0 ? CircleAlertIcon : CircleCheckIcon}
+        tone={s.outstanding > 0 ? "danger" : "success"}
+        valueTone={s.outstanding > 0 ? "danger" : "muted"}
+        hint={s.unpaid.length > 0 ? `${s.unpaid.length} ${st("widget.items")}` : undefined}
+        href="/subscriptions?filter=unpaid"
+      />
+      <KpiCard
+        label={st("widget.received")}
+        value={formatMoney(s.received)}
+        icon={BanknoteIcon}
+        tone="success"
+        valueTone={s.received > 0 ? "success" : "muted"}
+        hint={s.expected > 0 ? `${st("widget.ofDue")} ${formatMoney(s.expected)}` : undefined}
         href="/subscriptions"
       />
       <KpiCard
         label={st("widget.active")}
         value={String(s.active)}
         icon={FileSignatureIcon}
+        hint={soon > 0 ? `+ ${soon} ${st("widget.upcoming")}` : undefined}
         href="/subscriptions"
-      />
-      <KpiCard
-        label={st("widget.paid")}
-        value={`${s.paidThisPeriod} / ${s.dueThisPeriod}`}
-        icon={s.paidThisPeriod < s.dueThisPeriod ? CircleAlertIcon : CircleCheckIcon}
-        tone={s.paidThisPeriod < s.dueThisPeriod ? "danger" : "success"}
-        valueTone={s.paidThisPeriod < s.dueThisPeriod ? "danger" : "success"}
-        href="/subscriptions?filter=unpaid"
       />
     </KpiGrid>
   );

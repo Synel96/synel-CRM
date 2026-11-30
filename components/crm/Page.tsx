@@ -76,6 +76,7 @@ export function KpiCard({
   icon: Icon,
   tone = "accent",
   valueTone,
+  hint,
   className,
   href,
 }: {
@@ -86,6 +87,8 @@ export function KpiCard({
   tone?: KpiTone;
   /** A szám színe; alapból semleges. Pénzösszegnél: success. */
   valueTone?: KpiTone;
+  /** Rövid magyarázat a szám alatt (pl. „2 tétel”). */
+  hint?: string;
   className?: string;
   /** Kattintásra ide visz (pl. a részletes listára). */
   href?: string;
@@ -122,6 +125,7 @@ export function KpiCard({
       >
         {value}
       </p>
+      {hint && <p className="text-muted-foreground -mt-2 text-xs">{hint}</p>}
     </Card>
   );
   return href ? (
