@@ -28,6 +28,8 @@ export default defineAddon<RealEstateData>({
     const p = data.properties.find((x) => x.id === ref.id);
     return p ? `${p.title} (${shortAddress(p, false)})` : undefined;
   },
+  relatedHref: (ref) =>
+    ref.type === "property" ? `/properties?id=${encodeURIComponent(ref.id)}` : undefined,
   summary: (data) => [
     { label: rt("nav.properties"), count: data.properties.length },
     { label: rt("nav.searches"), count: data.searches.length },

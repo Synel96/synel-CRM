@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { ActivityLog } from "@/components/crm/ActivityLog";
 import { EntitySheet, type SheetTarget } from "@/components/crm/EntitySheet";
+import { useUrlTarget } from "@/components/crm/useUrlTarget";
+
 import { CrmPage, accentButton } from "@/components/crm/Page";
 import { cn } from "@/lib/utils";
 import { displayCustom } from "@/src/crm/fields";
@@ -17,7 +19,7 @@ import type { Deal } from "@/src/crm/types";
 export default function Page() {
   const { data, store } = useCrm();
   const [query, setQuery] = useState("");
-  const [target, setTarget] = useState<SheetTarget | null>(null);
+  const [target, setTarget] = useUrlTarget<SheetTarget>();
   const [dragOver, setDragOver] = useState<string | null>(null);
   const listFields = crmConfig.customFields.deal.filter((f) => f.showInList);
 
@@ -101,8 +103,23 @@ export default function Page() {
                     {items.length}
                   </span>
                 </h2>
-                <span className="text-muted-foreground text-xs tabular-nums">
-                  {formatMoney(total)}
+                <span className="flex items-center gap-1">
+                  <span className="text-muted-foreground text-xs tabular-nums">
+                    {formatMoney(total)}
+                  </span>
+                  {/* Új tétel közvetlenül ebbe a fázisba. */}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-6"
+                    aria-label={`${t("common.new")}: ${stage.label}`}
+                    title={`${t("common.new")}: ${stage.label}`}
+                    onClick={() =>
+                      setTarget({ mode: "new", defaults: { stageId: stage.id, value: 0 } })
+                    }
+                  >
+                    <PlusIcon className="size-3.5" />
+                  </Button>
                 </span>
               </header>
               <ul className="flex min-h-16 flex-col gap-2">

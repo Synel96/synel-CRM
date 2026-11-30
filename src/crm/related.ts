@@ -22,3 +22,21 @@ export function relatedLabel(data: CrmData, ref: RelatedRef | null): string {
   }
   return "";
 }
+
+const CORE_PAGES: Record<string, string> = {
+  contact: "/contacts",
+  company: "/companies",
+  deal: "/deals",
+};
+
+/** Link a hivatkozott rekord szerkesztőjére (mag vagy bővítmény); ha nincs, undefined. */
+export function relatedHref(ref: RelatedRef | null): string | undefined {
+  if (!ref) return undefined;
+  const page = CORE_PAGES[ref.type];
+  if (page) return `${page}?id=${encodeURIComponent(ref.id)}`;
+  for (const addon of activeAddons()) {
+    const href = addon.relatedHref?.(ref);
+    if (href) return href;
+  }
+  return undefined;
+}

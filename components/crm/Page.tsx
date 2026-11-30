@@ -76,17 +76,26 @@ export function KpiCard({
   icon: Icon,
   tone = "accent",
   className,
+  href,
 }: {
   label: string;
   value: string;
   icon?: ComponentType<{ className?: string }>;
   tone?: "accent" | "success" | "danger" | "muted";
   className?: string;
+  /** Kattintásra ide visz (pl. a részletes listára). */
+  href?: string;
 }) {
   // Container query: a betűméret a doboz szélességéhez igazodik, így a
   // hosszú összeg (pl. „19 000 000 Ft”) keskeny dobozban sem törik és nem lóg ki.
-  return (
-    <Card className={cn("@container min-w-0 gap-3", className)}>
+  const card = (
+    <Card
+      className={cn(
+        "@container min-w-0 gap-3",
+        href && "h-full transition-shadow group-hover:shadow-(--shadow-raised)",
+        !href && className
+      )}
+    >
       <div className="flex items-start justify-between gap-2">
         <p className="text-muted-foreground text-[13px] leading-snug font-medium">{label}</p>
         {Icon && (
@@ -105,6 +114,17 @@ export function KpiCard({
         {value}
       </p>
     </Card>
+  );
+  return href ? (
+    <a
+      href={href}
+      className={cn("group min-w-0 rounded-2xl focus-visible:outline-2", className)}
+      aria-label={`${label}: ${value}`}
+    >
+      {card}
+    </a>
+  ) : (
+    card
   );
 }
 

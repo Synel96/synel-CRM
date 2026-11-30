@@ -45,6 +45,8 @@ export interface CrmAddon<D = unknown> {
   onCoreRemove?: (data: D, collection: Collection, id: Id) => D;
   /** Tevékenységek/feladatok hivatkozásának olvasható neve (pl. ingatlan címe). */
   relatedLabel?: (data: D, ref: RelatedRef) => string | undefined;
+  /** Link a hivatkozott rekord szerkesztőjére (pl. „/properties?id=…”), ha van. */
+  relatedHref?: (ref: RelatedRef) => string | undefined;
   /** Rövid összesítő a Beállítások oldalra (pl. „12 ingatlan”). */
   summary?: (data: D) => { label: string; count: number }[];
 
