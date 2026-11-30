@@ -18,6 +18,7 @@ describe("üzlettípus-profilok", () => {
       "real-estate",
       "subscriptions",
       "expenses",
+      "documents",
       "services",
       "projects",
       "menu",
