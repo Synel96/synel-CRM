@@ -1,7 +1,7 @@
-import { PlusIcon } from "lucide-react";
+import { BanknoteIcon, HandshakeIcon, HouseIcon, PlusIcon, SearchCheckIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { KpiCard, KpiGrid } from "@/components/crm/Page";
+import { KpiCard, KpiGrid, type KpiTone } from "@/components/crm/Page";
 import { formatMoney } from "@/src/crm/i18n";
 import type { Id } from "@/src/crm/types";
 import { rt } from "../i18n";
@@ -16,26 +16,40 @@ import { SearchSheet, type SearchTarget } from "./SearchSheet";
 export function RealEstateDashboardWidget() {
   const { re } = useRealEstate();
   const s = stats(re);
-  const kpis = [
-    { label: rt("widget.active"), value: String(s.active), href: "/properties" },
+  const kpis: {
+    label: string;
+    value: string;
+    href: string;
+    icon: typeof HouseIcon;
+    tone?: KpiTone;
+    valueTone?: KpiTone;
+  }[] = [
+    { label: rt("widget.active"), value: String(s.active), href: "/properties", icon: HouseIcon },
     {
       label: rt("widget.portfolio"),
       value: formatMoney(s.portfolioSaleValue),
       href: "/properties",
+      icon: BanknoteIcon,
+      tone: "success",
+      valueTone: s.portfolioSaleValue > 0 ? "success" : "muted",
     },
-    { label: rt("widget.searches"), value: String(s.activeSearches), href: "/searches" },
-    { label: rt("widget.matches"), value: String(s.matchPairs), href: "/searches" },
+    {
+      label: rt("widget.searches"),
+      value: String(s.activeSearches),
+      href: "/searches",
+      icon: SearchCheckIcon,
+    },
+    {
+      label: rt("widget.matches"),
+      value: String(s.matchPairs),
+      href: "/searches",
+      icon: HandshakeIcon,
+    },
   ];
   return (
     <KpiGrid count={kpis.length}>
       {kpis.map((k) => (
-        <a key={k.label} href={k.href} className="group">
-          <KpiCard
-            label={k.label}
-            value={k.value}
-            className="transition-colors group-hover:border-(--crm-accent)"
-          />
-        </a>
+        <KpiCard key={k.label} {...k} />
       ))}
     </KpiGrid>
   );

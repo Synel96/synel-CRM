@@ -1,4 +1,10 @@
-import { PlusIcon } from "lucide-react";
+import {
+  CircleAlertIcon,
+  CircleCheckIcon,
+  FileSignatureIcon,
+  PlusIcon,
+  WalletIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -54,13 +60,23 @@ export function SubscriptionsDashboardWidget() {
       <KpiCard
         label={st("widget.revenue")}
         value={formatMoney(s.monthlyRevenue)}
+        icon={WalletIcon}
+        tone="success"
+        valueTone={s.monthlyRevenue > 0 ? "success" : "muted"}
         href="/subscriptions"
       />
-      <KpiCard label={st("widget.active")} value={String(s.active)} href="/subscriptions" />
+      <KpiCard
+        label={st("widget.active")}
+        value={String(s.active)}
+        icon={FileSignatureIcon}
+        href="/subscriptions"
+      />
       <KpiCard
         label={st("widget.paid")}
         value={`${s.paidThisPeriod} / ${s.dueThisPeriod}`}
+        icon={s.paidThisPeriod < s.dueThisPeriod ? CircleAlertIcon : CircleCheckIcon}
         tone={s.paidThisPeriod < s.dueThisPeriod ? "danger" : "success"}
+        valueTone={s.paidThisPeriod < s.dueThisPeriod ? "danger" : "success"}
         href="/subscriptions?filter=unpaid"
       />
     </KpiGrid>
