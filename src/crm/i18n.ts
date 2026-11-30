@@ -8,6 +8,14 @@ const hu = {
   "nav.deals": "Üzletek",
   "nav.tasks": "Feladatok",
   "nav.settings": "Beállítások",
+  "pwa.installApp": "Alkalmazás telepítése",
+  "pwa.title": "Telepíthető alkalmazás",
+  "pwa.hint":
+    "A CRM telefonra és számítógépre is telepíthető: saját ikonnal, böngésző nélkül nyílik.",
+  "pwa.installed": "Telepítve – most alkalmazásként fut.",
+  "pwa.ios": "iPhone / iPad: Safariban a Megosztás gomb → „Főképernyőhöz adás”.",
+  "pwa.unavailable":
+    "Ha nem jelenik meg a gomb: a böngésző menüjéből telepíthető (pl. Chrome: ⋮ → „Telepítés”, Edge: … → „Alkalmazások”).",
   "nav.menu": "Menü",
   "group.business": "Üzlet",
   "group.content": "Tartalomkezelés",
@@ -271,6 +279,14 @@ const en: Record<MessageKey, string> = {
   "nav.deals": "Deals",
   "nav.tasks": "Tasks",
   "nav.settings": "Settings",
+  "pwa.installApp": "Install app",
+  "pwa.title": "Installable app",
+  "pwa.hint":
+    "The CRM can be installed on phones and computers: its own icon, opens without the browser.",
+  "pwa.installed": "Installed – running as an app.",
+  "pwa.ios": "iPhone / iPad: in Safari tap Share → “Add to Home Screen”.",
+  "pwa.unavailable":
+    "If there is no button: install it from the browser menu (e.g. Chrome: ⋮ → “Install”).",
   "nav.menu": "Menu",
   "group.business": "Business",
   "group.content": "Content",

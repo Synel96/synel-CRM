@@ -566,6 +566,31 @@ script (`THEME_BOOTSTRAP_SCRIPT`) még az első renderelés előtt beállítja a
 engedi ezt a scriptet. Ha módosítod, frissítsd a hash-t; a
 `src/vercelHeaders.test.ts` addig hibát jelez.
 
+## Telepíthető alkalmazás (PWA)
+
+A CRM telefonra és számítógépre is telepíthető: saját ikonnal, böngésző
+nélkül nyílik. Alapból be van kapcsolva, beállítani nem kell semmit.
+
+- **Manifest:** a build a `crm.config.ts` alapján készíti (`/manifest.webmanifest`):
+  név, rövid név, színek, ikonok, gyorsindítók (Kapcsolatok, Üzletek, Feladatok).
+- **Service worker** (`/sw.js`, csak éles buildben): a lapokat előbb a
+  hálózatról kéri (offline a legutóbb látottat adja), a hash-elt fájlokat
+  tárolja. Az API-t soha nem tárolja – az adatok mindig frissek.
+- **Telepítés:** ahol a böngésző felajánlja (Chrome, Edge, Android), az
+  oldalsávban megjelenik a telepítés gomb; a Beállítások oldalon útmutató
+  is van (iPhone/iPad: Safari → Megosztás → „Főképernyőhöz adás”).
+- **Ikonok:** `public/icons/*.png`, az `assets/logo.svg`-ből:
+
+  ```bash
+  node scripts/pwa-icons.mjs --background "#2B5FD9"   # Playwright kell hozzá
+  ```
+
+- **Beállítás** (mind opcionális):
+
+  ```ts
+  pwa: { enabled: true, name: "Ügyfél CRM", shortName: "CRM", themeColor: "#0b0f19", backgroundColor: "#ffffff" }
+  ```
+
 ## Telepítés (Vercel)
 
 A `vercel.json` statikus oldalként telepíti a `dist/client`-et, hosszú

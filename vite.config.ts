@@ -2,13 +2,14 @@ import vike from "vike/plugin";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { crmPwa } from "./src/pwa/vite-plugin";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(({ isSsrBuild }) => ({
-  plugins: [tailwindcss(), vike(), react()],
+  plugins: [tailwindcss(), vike(), react(), crmPwa()],
   resolve: {
     alias: {
       "@": resolve(__dirname, "./"),

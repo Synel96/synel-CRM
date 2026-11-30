@@ -109,6 +109,24 @@ export const crmConfigSchema = z
      */
     addonSettings: z.record(z.string(), z.record(z.string(), z.unknown())).default({}),
     /**
+     * Telepíthető alkalmazás (PWA): manifest, service worker, ikonok
+     * (public/icons/*.png – a scripts/pwa-icons.mjs az assets/logo.svg-ből
+     * készíti el őket). Minden mező opcionális.
+     */
+    pwa: z
+      .object({
+        enabled: z.boolean().default(true),
+        /** Az alkalmazás neve telepítéskor (alapból a márkanév). */
+        name: z.string().min(1).optional(),
+        /** Rövid név az ikon alatt (alapból a márkanév; ~12 karakterig fér ki). */
+        shortName: z.string().min(1).optional(),
+        /** A címsor / állapotsor színe (hex); alapból a kiemelőszín, ha hex. */
+        themeColor: z.string().optional(),
+        /** A betöltőképernyő háttere. */
+        backgroundColor: z.string().default("#ffffff"),
+      })
+      .default({ enabled: true, backgroundColor: "#ffffff" }),
+    /**
      * Az Áttekintés: mely számok és kártyák, milyen sorrendben (src/crm/dashboard.ts).
      * Az üzlettípus-profil adja; bármelyik kulcs felülírható.
      */

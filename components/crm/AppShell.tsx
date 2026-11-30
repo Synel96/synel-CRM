@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/push-drawer";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LogoutButton } from "./AuthGate";
+import { InstallButton } from "./InstallButton";
 import { cn } from "@/lib/utils";
 import { activeAddons } from "@/src/crm/addon-registry";
 import { t } from "@/src/crm/i18n";
@@ -127,6 +128,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mt-auto flex items-center justify-between border-t px-1 pt-4">
           <span className="text-muted-foreground text-xs">{crmConfig.brand.name}</span>
           <div className="flex items-center gap-1">
+            <InstallButton compact />
             <LogoutButton />
             <ThemeToggle />
           </div>
@@ -138,6 +140,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="bg-background/80 sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 backdrop-blur md:hidden">
           <Brand />
           <div className="flex items-center gap-1">
+            <InstallButton compact />
             <ThemeToggle />
             <PushDrawer open={menuOpen} onOpenChange={setMenuOpen}>
               <PushDrawerTrigger asChild>
