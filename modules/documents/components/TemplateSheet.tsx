@@ -66,7 +66,9 @@ function TemplateEditor({
   const [draft, setDraft] = useState(initial);
   const [tab, setTab] = useState<Tab>("text");
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
-  useEffect(() => onDirty(dirty), [dirty, onDirty]);
+  useEffect(() => {
+    onDirty(dirty);
+  }, [dirty, onDirty]);
   const set = (patch: Partial<TemplateInput>) => setDraft((d) => ({ ...d, ...patch }));
   const previewDoc = useMemo(() => {
     const now = new Date().toISOString();

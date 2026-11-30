@@ -224,7 +224,9 @@ function EditDocument({
   const [base, setBase] = useState(doc);
   const [tab, setTab] = useState<Tab>("fill");
   const dirty = editable(draft) !== editable(base);
-  useEffect(() => onDirty(dirty), [dirty, onDirty]);
+  useEffect(() => {
+    onDirty(dirty);
+  }, [dirty, onDirty]);
   const html = useDocumentHtml(draft, data, docs);
   const set = (patch: Partial<CrmDocument>) => setDraft((d) => ({ ...d, ...patch }));
 

@@ -52,7 +52,7 @@ export function DocumentPreview({ html, title }: { html: string | null; title: s
       {html === null ? (
         <p className="text-muted-foreground p-6 text-sm">…</p>
       ) : (
-        <div style={{ height: height * scale }}>
+        <div style={{ height: height * scale, width: A4_WIDTH * scale, margin: "0 auto" }}>
           <iframe
             ref={frame}
             title={title}
