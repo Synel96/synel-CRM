@@ -7,6 +7,7 @@
 import {
   BriefcaseIcon,
   Building2Icon,
+  ChartColumnIcon,
   CheckSquareIcon,
   LayoutDashboardIcon,
   SettingsIcon,
@@ -29,7 +30,12 @@ const ORDER: NavSectionId[] = ["top", "business", "content", "system"];
 export function buildNav(config: CrmConfig, addons: CrmAddon[]): NavSection[] {
   const m = config.modules;
   const items: Record<NavSectionId, NavItem[]> = {
-    top: [{ id: "dashboard", href: "/", label: t("nav.dashboard"), icon: LayoutDashboardIcon }],
+    top: [
+      { id: "dashboard", href: "/", label: t("nav.dashboard"), icon: LayoutDashboardIcon },
+      ...(m.charts
+        ? [{ id: "charts", href: "/charts", label: t("nav.charts"), icon: ChartColumnIcon }]
+        : []),
+    ],
     business: [
       { id: "contacts", href: "/contacts", label: t("nav.contacts"), icon: UsersIcon },
       ...(m.companies

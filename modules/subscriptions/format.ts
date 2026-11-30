@@ -37,3 +37,13 @@ export function fileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1).replace(".", crmConfig.locale === "hu" ? "," : ".")} MB`;
 }
+
+const shortMonth = new Intl.DateTimeFormat(crmConfig.locale === "hu" ? "hu-HU" : "en-GB", {
+  year: "numeric",
+  month: "short",
+});
+/** Diagram-felirat egy hónap-kulcshoz („2026-11” → „2026. nov.”). */
+export function monthLabel(key: string): string {
+  const [y, m] = key.split("-").map(Number);
+  return shortMonth.format(new Date(y, m - 1, 1));
+}

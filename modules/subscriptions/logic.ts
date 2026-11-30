@@ -263,3 +263,48 @@ export const subscriptionsOf = (data: SubscriptionsData, ref: { contactId?: Id; 
       (ref.contactId && s.contactId === ref.contactId) ||
       (ref.companyId && s.companyId === ref.companyId)
   );
+
+/** Az időszak melyik hónapra esik (éves díj: a kezdés hónapjában; egyszeri: a kezdetkor). */
+export function periodMonth(s: Subscription, period: string): string | null {
+  const startMonth = (s.startDate ?? s.createdAt).slice(5, 7);
+  if (period === "once") return (s.startDate ?? s.createdAt).slice(0, 7);
+  if (/^\d{4}$/.test(period)) return `${period}-${startMonth}`;
+  return period;
+}
+
+/** Befolyt díjak hónaponként (a fizetés hónapjában). */
+export function receivedByMonth(data: SubscriptionsData, months: string[]): number[] {
+  const index = new Map(months.map((m, i) => [m, i]));
+  const values = months.map(() => 0);
+  for (const s of data.subscriptions) {
+    for (const record of Object.values(s.payments)) {
+      const m = record.paidAt ? monthOfDate(record.paidAt) : null;
+      const i = m ? index.get(m) : undefined;
+      if (i !== undefined) values[i] += s.fee ?? 0;
+    }
+  }
+  return values;
+}
+
+/** Esedékes díjak hónaponként: kifizetve / még nincs (az időszak hónapjában). */
+export function feesByMonth(data: SubscriptionsData, months: string[], today: Date) {
+  const index = new Map(months.map((m, i) => [m, i]));
+  const paid = months.map(() => 0);
+  const unpaid = months.map(() => 0);
+  for (const s of data.subscriptions) {
+    if (typeof s.fee !== "number" || s.fee <= 0 || s.status === "paused") continue;
+    for (const period of duePeriods(s, today, 36)) {
+      const m = periodMonth(s, period);
+      const i = m ? index.get(m) : undefined;
+      if (i === undefined) continue;
+      if (isPaid(s, period)) paid[i] += s.fee;
+      else unpaid[i] += s.fee;
+    }
+  }
+  return { paid, unpaid };
+}
+
+function monthOfDate(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}

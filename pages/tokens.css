@@ -24,6 +24,12 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
+
+  /* Diagramok: kategoriális színek fix sorrendben (validált paletta, világos). */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
   --radius: 0.75rem;
   --sidebar: oklch(0.982 0.003 265);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -66,6 +72,12 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
+
+  /* Diagramok: ugyanaz a négy szín a sötét háttérhez lépcsőzve (validált). */
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
   --sidebar: oklch(0.165 0.009 265);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);

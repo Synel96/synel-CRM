@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   addInvoice,
   duePeriods,
+  feesByMonth,
+  receivedByMonth,
   invoicesOf,
   isPaid,
   removeInvoice,
@@ -146,6 +148,20 @@ describe("ügyfélhez kötés", () => {
       status: "active",
       payments: {},
       documents: [],
+    });
+  });
+});
+
+describe("diagram-adatok", () => {
+  it("befolyt díjak a fizetés hónapjában; esedékes díjak kifizetve / nincs", () => {
+    const { data, subscription } = make();
+    let next = setPaid(data, subscription.id, "2026-10", true, new Date(2026, 9, 3));
+    next = setPaid(next, subscription.id, "2026-09", true, new Date(2026, 9, 3));
+    const months = ["2026-09", "2026-10", "2026-11"];
+    expect(receivedByMonth(next, months)).toEqual([0, 50_000, 0]);
+    expect(feesByMonth(next, months, TODAY)).toEqual({
+      paid: [25_000, 25_000, 0],
+      unpaid: [0, 0, 25_000],
     });
   });
 });
