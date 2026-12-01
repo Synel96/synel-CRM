@@ -1,3 +1,4 @@
+import { EraserIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { accentButton } from "./Page";
 import { Button } from "@/components/ui/button";
@@ -100,6 +101,9 @@ export function RecordForm({
                       {f.required && <span className="text-destructive"> *</span>}
                     </Label>
                     {f.help && <HelpTip label={f.label}>{f.help}</HelpTip>}
+                    {CLEARABLE.has(f.type) && String(value ?? "") !== "" && (
+                      <ClearButton label={f.label} onClear={() => set(f.name, "")} />
+                    )}
                   </span>
                   <FieldInput field={f} id={id} value={String(value ?? "")} onChange={set} />
                   {f.quickCreate && (
@@ -146,6 +150,24 @@ export function RecordForm({
 }
 
 /** Többnyelvű mező: nyelvi fülek, alattuk az aktív nyelv beviteli mezője. */
+/** Hosszabb szöveges mezők: egy gombbal kiüríthetők (pl. új leírás bemásolása előtt). */
+const CLEARABLE = new Set(["textarea", "markdown"]);
+
+function ClearButton({ label, onClear }: { label: string; onClear: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClear}
+      aria-label={`${t("common.clear")}: ${label}`}
+      title={t("common.clearHint")}
+      className="text-muted-foreground hover:text-destructive inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors"
+    >
+      <EraserIcon className="size-3.5" aria-hidden />
+      {t("common.clear")}
+    </button>
+  );
+}
+
 function LocalizedField({
   field: f,
   id,
@@ -177,6 +199,12 @@ function LocalizedField({
           {f.required && <span className="text-destructive"> *</span>}
         </Label>
         {f.help && <HelpTip label={f.label}>{f.help}</HelpTip>}
+        {CLEARABLE.has(f.type) && filled(active) && (
+          <ClearButton
+            label={`${f.label} (${active.toUpperCase()})`}
+            onClear={() => onChange(key, "")}
+          />
+        )}
         <span role="tablist" aria-label={f.label} className="ml-auto flex gap-1">
           {languages.map((lang) => (
             <button
