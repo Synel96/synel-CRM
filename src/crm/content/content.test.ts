@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { joinCoverImages, splitCoverImages } from "@/src/crm/content/logic";
 import crmConfig from "@/crm.config";
 import servicesAddon from "@/modules/services";
 import { formatServicePrice, servicesDef } from "@/modules/services";
@@ -248,5 +249,38 @@ describe("integráció a store-ral", () => {
     const data = { items: [{ id: "x", title: "Webshop" }] };
     expect(servicesAddon.relatedLabel!(data, { type: "service", id: "x" })).toBe("Webshop");
     expect(servicesAddon.relatedLabel!(data, { type: "deal", id: "x" })).toBeUndefined();
+  });
+});
+
+describe("borítókép és szövegbe szánt képek", () => {
+  const img = (id: string, role?: "cover" | "inline") => ({
+    id,
+    url: `https://x/${id}.jpg`,
+    caption: "",
+    ...(role ? { role } : {}),
+  });
+
+  it("régi adatnál (jelölés nélkül) az első kép a borító", () => {
+    const { cover, inline } = splitCoverImages([img("a"), img("b")]);
+    expect(cover.map((i) => i.id)).toEqual(["a"]);
+    expect(inline.map((i) => i.id)).toEqual(["b"]);
+  });
+
+  it("jelöléssel: borító nélkül is csak szövegbe szánt képek maradnak", () => {
+    const { cover, inline } = splitCoverImages([img("a", "inline"), img("b", "inline")]);
+    expect(cover).toEqual([]);
+    expect(inline.map((i) => i.id)).toEqual(["a", "b"]);
+  });
+
+  it("egyesítéskor a borító elöl, mindegyik megkapja a szerepét", () => {
+    const joined = joinCoverImages([img("c")], [img("a"), img("b", "cover")]);
+    expect(joined.map((i) => [i.id, i.role])).toEqual([
+      ["c", "cover"],
+      ["a", "inline"],
+      ["b", "inline"],
+    ]);
+    const { cover, inline } = splitCoverImages(joined);
+    expect(cover.map((i) => i.id)).toEqual(["c"]);
+    expect(inline.map((i) => i.id)).toEqual(["a", "b"]);
   });
 });

@@ -118,7 +118,13 @@ describe("időzítés", () => {
 
 describe("blog bővítmény", () => {
   it("űrlap: kivonat, Markdown-tartalom (kötelező), címkék, szerző, megjelenés + SEO", () => {
-    const item = { images: [{ id: "1", url: "https://x/a.jpg", alt: "Iroda", caption: "" }] };
+    // Csak a szövegbe szánt képek szúrhatók be, a borítókép nem.
+    const item = {
+      images: [
+        { id: "c", url: "https://x/cover.jpg", alt: "Borító", caption: "", role: "cover" },
+        { id: "1", url: "https://x/a.jpg", alt: "Iroda", caption: "", role: "inline" },
+      ],
+    };
     const fields = contentFields(blogDef, crmConfig, emptyData(), item as never);
     const body = fields.find((f) => f.name === "body")!;
     expect(body).toMatchObject({ type: "markdown", required: true });

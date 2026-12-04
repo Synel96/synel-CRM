@@ -11,6 +11,7 @@ import { isScheduled, type ContentItem } from "@/src/crm/content/logic";
 import type { ContentTypeDef } from "@/src/crm/content/types";
 import { formatDate } from "@/src/crm/i18n";
 import { altOf } from "@/src/crm/media";
+import { splitCoverImages } from "@/src/crm/content/logic";
 import { readingMinutes } from "@/src/crm/markdown";
 
 const hu = crmConfig.locale === "hu";
@@ -65,6 +66,10 @@ export const blogDef: ContentTypeDef = {
   labels: () => ({ plural: L.plural, singular: L.singular, title: L.title }),
   hasPage: true,
   maxImages: 20,
+  // Hosszú szövegekhez teljes oldalas szerkesztő, a képek a szöveg mellett.
+  editor: "page",
+  // Külön borítókép és külön, a szövegbe szúrható képek.
+  coverImage: true,
   defaults: () => ({ author: crmConfig.brand.name }),
   fields: (_core, item) => [
     {
@@ -83,7 +88,11 @@ export const blogDef: ContentTypeDef = {
       required: true,
       wide: true,
       // A bejegyzéshez feltöltött képek beszúrhatók (alt szöveggel).
-      images: (item?.images ?? []).map((img) => ({ id: img.id, url: img.url, alt: altOf(img) })),
+      images: splitCoverImages(item?.images ?? []).inline.map((img) => ({
+        id: img.id,
+        url: img.url,
+        alt: altOf(img),
+      })),
     },
     { name: "tags", label: L.tags, type: "tags", required: false, hint: L.tagsHint },
     { name: "author", label: L.author, type: "text", required: false },

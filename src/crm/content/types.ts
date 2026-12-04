@@ -28,6 +28,16 @@ export interface ContentTypeDef {
   /** Legfeljebb ennyi kép (0 = nincs képkezelés). */
   maxImages: number;
   /**
+   * A szerkesztő formája: "drawer" (alapértelmezés) oldalt kicsúszó panel,
+   * "page" teljes oldal – hosszú szövegekhez (pl. blog), a képek a szöveg mellett.
+   */
+  editor?: "drawer" | "page";
+  /**
+   * Külön borítókép (1 db) és külön, a szövegbe szúrható képek (`maxImages`).
+   * A borítókép `role: "cover"` jelölést kap, és mindig az első a listában.
+   */
+  coverImage?: boolean;
+  /**
    * A típus saját űrlapmezői (a cím után, a közös mezők előtt). Az `item` a
    * szerkesztett elem (új elemnél null) – pl. a beszúrható képekhez.
    */
