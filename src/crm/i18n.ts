@@ -197,7 +197,11 @@ const hu = {
   "md.code": "Kód",
   "md.image": "Kép beszúrása",
   "md.noImages":
-    "Még nincs feltöltött kép. Mentsd el a bejegyzést, töltsd fel a képeket a lenti „Képek” részben (alt szöveggel), és utána innen beszúrhatod őket.",
+    "Még nincs feltöltött kép. Töltsd fel a képeket a „Képek a szövegbe” részben (alt szöveggel), és utána innen beszúrhatod őket.",
+  "md.dragHint":
+    "Húzd a képet a helyére az előnézetben – telefonon tartsd lenyomva, majd húzd. A beszúrt képek ugyanígy áthelyezhetők.",
+  "md.dropHere": "Húzz ide egy képet.",
+  "md.moveImage": "Húzd máshová a kép áthelyezéséhez",
   "md.words": "szó",
   "md.minutes": "perc olvasás",
   "md.missingAlt": "beszúrt képnél hiányzik az alt szöveg",
@@ -467,7 +471,11 @@ const en: Record<MessageKey, string> = {
   "md.code": "Code",
   "md.image": "Insert image",
   "md.noImages":
-    "No images yet. Save the post, upload images in the Images section below (with alt text), then insert them here.",
+    "No images yet. Upload images in the images section (with alt text), then insert them here.",
+  "md.dragHint":
+    "Drag an image into place in the preview – on a phone, press and hold, then drag. Inserted images can be moved the same way.",
+  "md.dropHere": "Drop an image here.",
+  "md.moveImage": "Drag to move the image",
   "md.words": "words",
   "md.minutes": "min read",
   "md.missingAlt": "inserted image(s) missing alt text",
