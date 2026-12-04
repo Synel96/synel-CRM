@@ -29,6 +29,8 @@ type Props = {
   max?: number;
   /** A szakasz címe (alap: „Képek”). */
   title?: string;
+  /** Az első kép „Borítókép” jelölése (alap: igen; külön borítós szerkesztőben nem kell). */
+  coverBadge?: boolean;
   /** Cloudinary mappa ehhez az ingatlanhoz. */
   folder: string;
   /**
@@ -50,7 +52,15 @@ const ERROR_KEY: Record<UploadError["code"], MessageKey> = {
   aborted: "photos.aborted",
 };
 
-export function PhotoManager({ photos, max = 30, title, folder, onAdd, onChange }: Props) {
+export function PhotoManager({
+  photos,
+  max = 30,
+  title,
+  coverBadge = true,
+  folder,
+  onAdd,
+  onChange,
+}: Props) {
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending[]>([]);
@@ -238,7 +248,7 @@ export function PhotoManager({ photos, max = 30, title, folder, onAdd, onChange 
                   loading="lazy"
                   className="size-full object-cover"
                 />
-                {i === 0 && (
+                {i === 0 && coverBadge && (
                   <span className="absolute top-1 left-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white">
                     {t("photos.cover")}
                   </span>

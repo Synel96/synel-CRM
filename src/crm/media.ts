@@ -32,6 +32,11 @@ export interface MediaImage {
   publicId?: string | null;
   width?: number | null;
   height?: number | null;
+  /**
+   * Külön borítós tartalomtípusnál: "cover" a borítókép, "inline" a szövegbe
+   * szánt kép. Jelölés nélkül (régi adat) az első kép számít borítónak.
+   */
+  role?: "cover" | "inline";
 }
 
 /** Hány képnél hiányzik az alt szöveg. */

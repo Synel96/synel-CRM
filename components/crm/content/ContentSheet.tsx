@@ -18,6 +18,8 @@ import {
   removeContentItem,
   saveContentItem,
   slugify,
+  joinCoverImages,
+  splitCoverImages,
   validateSlug,
   type ContentItem,
 } from "@/src/crm/content/logic";
@@ -51,10 +53,14 @@ export function ContentSheet({ def, target, onClose }: Props) {
       ? { custom: {}, status: "draft", ...def.defaults?.(), ...active.defaults }
       : null);
 
+  const imageFolder = (i: ContentItem) =>
+    `${crmConfig.media.folder}/${def.addonId}/${folderSegment(i.slug || slugify(i.title) || i.id)}`;
   const updateImages = (fn: (images: ContentItem["images"]) => ContentItem["images"]) =>
     update((d) => ({
       items: d.items.map((i) =>
-        i.id === item?.id ? { ...i, images: fn(i.images).slice(0, def.maxImages) } : i
+        i.id === item?.id
+          ? { ...i, images: fn(i.images).slice(0, def.maxImages + (def.coverImage ? 1 : 0)) }
+          : i
       ),
     }));
 
@@ -141,11 +147,52 @@ export function ContentSheet({ def, target, onClose }: Props) {
                 page && "lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
               )}
             >
-              {item && def.maxImages > 0 && (
+              {item && def.coverImage && (
+                <>
+                  <PhotoManager
+                    title={t("photos.coverTitle")}
+                    coverBadge={false}
+                    photos={splitCoverImages(item.images).cover}
+                    max={1}
+                    folder={imageFolder(item)}
+                    onAdd={(added) =>
+                      updateImages((current) =>
+                        joinCoverImages(added.slice(0, 1), splitCoverImages(current).inline)
+                      )
+                    }
+                    onChange={(cover) =>
+                      updateImages((current) =>
+                        joinCoverImages(cover, splitCoverImages(current).inline)
+                      )
+                    }
+                  />
+                  {def.maxImages > 0 && (
+                    <PhotoManager
+                      title={t("photos.inline")}
+                      coverBadge={false}
+                      photos={splitCoverImages(item.images).inline}
+                      max={def.maxImages}
+                      folder={imageFolder(item)}
+                      onAdd={(added) =>
+                        updateImages((current) => {
+                          const { cover, inline } = splitCoverImages(current);
+                          return joinCoverImages(cover, [...inline, ...added]);
+                        })
+                      }
+                      onChange={(inline) =>
+                        updateImages((current) =>
+                          joinCoverImages(splitCoverImages(current).cover, inline)
+                        )
+                      }
+                    />
+                  )}
+                </>
+              )}
+              {item && !def.coverImage && def.maxImages > 0 && (
                 <PhotoManager
                   photos={item.images}
                   max={def.maxImages}
-                  folder={`${crmConfig.media.folder}/${def.addonId}/${folderSegment(item.slug || slugify(item.title) || item.id)}`}
+                  folder={imageFolder(item)}
                   onAdd={(images) => updateImages((current) => [...current, ...images])}
                   onChange={(images) => updateImages(() => images)}
                 />

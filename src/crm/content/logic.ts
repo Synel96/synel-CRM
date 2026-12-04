@@ -220,3 +220,26 @@ export function contentCounts(data: ContentData) {
   const published = data.items.filter((i) => i.status === "published").length;
   return { total: data.items.length, published, drafts: data.items.length - published };
 }
+
+/**
+ * Borítókép és szövegbe szánt képek szétválasztása. Ha egyik képen sincs
+ * jelölés (régi adat), az első kép a borító.
+ */
+export function splitCoverImages(images: MediaImage[]): {
+  cover: MediaImage[];
+  inline: MediaImage[];
+} {
+  if (!images.some((img) => img.role)) {
+    return { cover: images.slice(0, 1), inline: images.slice(1) };
+  }
+  const cover = images.filter((img) => img.role === "cover").slice(0, 1);
+  return { cover, inline: images.filter((img) => !cover.includes(img)) };
+}
+
+/** A két lista egyesítése: a borító elöl; mindegyik kép megkapja a szerepét. */
+export function joinCoverImages(cover: MediaImage[], inline: MediaImage[]): MediaImage[] {
+  return [
+    ...cover.slice(0, 1).map((img) => ({ ...img, role: "cover" as const })),
+    ...inline.map((img) => ({ ...img, role: "inline" as const })),
+  ];
+}
