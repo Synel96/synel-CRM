@@ -1,4 +1,7 @@
+import { ArrowLeftIcon } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import crmConfig from "@/crm.config";
 import {
   Sheet,
@@ -55,15 +58,42 @@ export function ContentSheet({ def, target, onClose }: Props) {
       ),
     }));
 
+  // Teljes oldalas szerkesztő (pl. blog): széles szöveg, a képek mellette.
+  const page = def.editor === "page";
+  const title = item?.title ?? `${t("content.new")} ${labels.singular}`;
+
   return (
     <Sheet open={target !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-xl data-[side=right]:sm:max-w-xl">
-        <SheetHeader>
-          <SheetTitle>{item?.title ?? `${t("content.new")} ${labels.singular}`}</SheetTitle>
-          <SheetDescription className="sr-only">{t("common.details")}</SheetDescription>
-        </SheetHeader>
+      <SheetContent
+        showCloseButton={!page}
+        className={
+          page
+            ? "w-full gap-0 overflow-y-auto data-[side=right]:w-full data-[side=right]:border-l-0 data-[side=right]:sm:max-w-none"
+            : "w-full overflow-y-auto sm:max-w-xl data-[side=right]:sm:max-w-xl"
+        }
+      >
+        {page ? (
+          <SheetHeader className="bg-popover/90 sticky top-0 z-20 flex-row items-center gap-3 border-b px-4 py-3 backdrop-blur sm:px-8">
+            <Button variant="ghost" size="sm" onClick={onClose}>
+              <ArrowLeftIcon /> {labels.plural}
+            </Button>
+            <SheetTitle className="min-w-0 truncate">{title}</SheetTitle>
+            <SheetDescription className="sr-only">{t("common.details")}</SheetDescription>
+          </SheetHeader>
+        ) : (
+          <SheetHeader>
+            <SheetTitle>{title}</SheetTitle>
+            <SheetDescription className="sr-only">{t("common.details")}</SheetDescription>
+          </SheetHeader>
+        )}
         {source && (
-          <div className="flex flex-col gap-6 px-4 pb-6">
+          <div
+            className={cn(
+              page
+                ? "mx-auto grid w-full max-w-6xl gap-8 px-4 py-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start"
+                : "flex flex-col gap-6 px-4 pb-6"
+            )}
+          >
             <RecordForm
               key={item?.id ?? "new"}
               fields={fields}
@@ -105,17 +135,24 @@ export function ContentSheet({ def, target, onClose }: Props) {
               }}
             />
 
-            {item && def.maxImages > 0 && (
-              <PhotoManager
-                photos={item.images}
-                max={def.maxImages}
-                folder={`${crmConfig.media.folder}/${def.addonId}/${folderSegment(item.slug || slugify(item.title) || item.id)}`}
-                onAdd={(images) => updateImages((current) => [...current, ...images])}
-                onChange={(images) => updateImages(() => images)}
-              />
-            )}
-            {item && def.Extra && <def.Extra item={item} />}
-            {item && <ActivityLog related={{ type: def.entity, id: item.id }} />}
+            <div
+              className={cn(
+                "flex flex-col gap-6",
+                page && "lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
+              )}
+            >
+              {item && def.maxImages > 0 && (
+                <PhotoManager
+                  photos={item.images}
+                  max={def.maxImages}
+                  folder={`${crmConfig.media.folder}/${def.addonId}/${folderSegment(item.slug || slugify(item.title) || item.id)}`}
+                  onAdd={(images) => updateImages((current) => [...current, ...images])}
+                  onChange={(images) => updateImages(() => images)}
+                />
+              )}
+              {item && def.Extra && <def.Extra item={item} />}
+              {item && <ActivityLog related={{ type: def.entity, id: item.id }} />}
+            </div>
           </div>
         )}
       </SheetContent>

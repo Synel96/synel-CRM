@@ -65,6 +65,8 @@ export const blogDef: ContentTypeDef = {
   labels: () => ({ plural: L.plural, singular: L.singular, title: L.title }),
   hasPage: true,
   maxImages: 20,
+  // Hosszú szövegekhez teljes oldalas szerkesztő, a képek a szöveg mellett.
+  editor: "page",
   defaults: () => ({ author: crmConfig.brand.name }),
   fields: (_core, item) => [
     {
