@@ -125,3 +125,78 @@ export async function renderMarkdown(
   const html = await marked.parse(resolveImageRefs(md, images), { gfm: true, breaks: false });
   return DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
 }
+
+/** A Markdown egy legfelső szintű blokkja (bekezdés, címsor, lista, kép…). */
+export type MdBlock = {
+  start: number;
+  end: number;
+  /** Csak egy képből álló bekezdés – az előnézetben áthúzható. */
+  image: boolean;
+};
+
+type LexToken = { type: string; raw: string; tokens?: { type: string; raw: string }[] };
+
+/**
+ * A szöveg felbontása legfelső szintű blokkokra, a forrásbeli pozíciójukkal
+ * (a lexer a marked-é; paraméterként, hogy tesztelhető legyen).
+ */
+export function splitMarkdownBlocks(md: string, lexer: (src: string) => LexToken[]): MdBlock[] {
+  const blocks: MdBlock[] = [];
+  let cursor = 0;
+  for (const tok of lexer(md)) {
+    if (tok.type === "space" || tok.type === "def") continue;
+    const raw = tok.raw.trimEnd();
+    if (!raw.trim()) continue;
+    const at = md.indexOf(raw, cursor);
+    if (at === -1) continue;
+    const inner = (tok.tokens ?? []).filter((x) => !(x.type === "text" && !x.raw.trim()));
+    blocks.push({
+      start: at,
+      end: at + raw.length,
+      image: tok.type === "paragraph" && inner.length === 1 && inner[0].type === "image",
+    });
+    cursor = at + raw.length;
+  }
+  return blocks;
+}
+
+/** Egy blokk áthelyezése a szöveg `at` pozíciójára (pl. kép áthúzása). */
+export function moveBlock(text: string, start: number, end: number, at: number): Edit {
+  if (at >= start && at <= end) return { text, selStart: start, selEnd: start };
+  const block = text.slice(start, end);
+  // A blokk és az utána álló üres sorok kivétele.
+  let cut = end;
+  while (text[cut] === "\n") cut++;
+  if (cut === text.length) while (start > 0 && text[start - 1] === "\n") start--;
+  const rest = text.slice(0, start) + text.slice(cut);
+  const target = at > end ? at - (cut - start) : at;
+  return insertBlock(rest, Math.max(0, Math.min(target, rest.length)), block);
+}
+
+/** Előnézet blokkonként: minden blokkhoz a biztonságos HTML-je. */
+export async function renderMarkdownBlocks(
+  md: string,
+  images: { id: string; url: string }[] = []
+): Promise<(MdBlock & { html: string })[]> {
+  const [{ marked }, { default: DOMPurify }] = await Promise.all([
+    import("marked"),
+    import("dompurify"),
+  ]);
+  const tokens = marked.lexer(md, { gfm: true });
+  // A hivatkozás-definíciók ([x]: url) minden blokkhoz kellenek.
+  const defs = tokens
+    .filter((x) => x.type === "def")
+    .map((x) => x.raw.trim())
+    .join("\n");
+  const blocks = splitMarkdownBlocks(md, () => tokens as LexToken[]);
+  return Promise.all(
+    blocks.map(async (b) => {
+      const src = resolveImageRefs(md.slice(b.start, b.end), images);
+      const html = await marked.parse(defs ? `${src}\n\n${defs}` : src, {
+        gfm: true,
+        breaks: false,
+      });
+      return { ...b, html: DOMPurify.sanitize(html, { USE_PROFILES: { html: true } }) };
+    })
+  );
+}

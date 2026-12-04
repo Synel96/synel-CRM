@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Popover } from "radix-ui";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Textarea } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -25,12 +25,12 @@ import {
   markdownImagesMissingAlt,
   prefixLines,
   readingMinutes,
-  renderMarkdown,
   wordCount,
   wrapSelection,
   type Edit,
 } from "@/src/crm/markdown";
 import { imageUrl } from "@/src/crm/media";
+import { MarkdownDragPreview } from "./MarkdownDragPreview";
 
 export type EditorImage = { id: string; url: string; alt: string };
 
@@ -57,27 +57,8 @@ const previewClass =
 export function MarkdownEditor({ id, value, onChange, images = [], label }: Props) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const [tab, setTab] = useState<"write" | "preview">("write");
-  // Az utolsó renderelés eredménye; amíg nem az aktuális szövegé, „Betöltés…”.
-  // A képlista minden rendereléskor új tömb – a tartalma alapján képzett kulcs
-  // dönti el, kell-e újra renderelni az előnézetet.
-  const imagesKey = images.map((i) => `${i.id}:${i.url.length}`).join("|");
-  const [rendered, setRendered] = useState<{ src: string; html: string } | null>(null);
-  const html = rendered && rendered.src === value + imagesKey ? rendered.html : null;
   const missingAlt = markdownImagesMissingAlt(value);
   const minutes = readingMinutes(value);
-
-  useEffect(() => {
-    if (tab !== "preview") return;
-    let alive = true;
-    void renderMarkdown(value, images).then((out) => {
-      if (alive) setRendered({ src: value + imagesKey, html: out });
-    });
-    return () => {
-      alive = false;
-    };
-    // `images` szándékosan hiányzik: a tartalmát az `imagesKey` képviseli.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, value, imagesKey]);
 
   /** Módosítás alkalmazása, majd a kijelölés visszaállítása a szövegmezőben. */
   const apply = (edit: Edit) => {
@@ -234,17 +215,13 @@ export function MarkdownEditor({ id, value, onChange, images = [], label }: Prop
           spellCheck
           className="min-h-72 font-mono text-[13px] leading-relaxed"
         />
-      ) : html === null ? (
-        <div role="tabpanel" aria-label={t("md.preview")} className={previewClass}>
-          <p className="text-muted-foreground text-sm">{t("common.loading")}</p>
-        </div>
       ) : (
-        <div
-          role="tabpanel"
-          aria-label={t("md.preview")}
+        <MarkdownDragPreview
+          value={value}
+          images={images}
+          label={t("md.preview")}
           className={previewClass}
-          // A HTML a DOMPurify-jal tisztított Markdown-kimenet (src/crm/markdown.ts).
-          dangerouslySetInnerHTML={{ __html: html || `<p>${t("common.empty")}</p>` }}
+          onEdit={(edit) => onChange(edit.text)}
         />
       )}
 

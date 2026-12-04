@@ -26,7 +26,8 @@ import {
 import type { ContentTypeDef } from "@/src/crm/content/types";
 import { fromFormValues, toFormValues } from "@/src/crm/fields";
 import { t } from "@/src/crm/i18n";
-import { folderSegment } from "@/src/crm/media";
+import { altOf, folderSegment, type MediaImage } from "@/src/crm/media";
+import { newId } from "@/src/crm/operations";
 import type { Id } from "@/src/crm/types";
 import { useContent } from "./useContent";
 
@@ -46,23 +47,45 @@ export function ContentSheet({ def, target, onClose }: Props) {
   const labels = def.labels();
   const item =
     active?.mode === "edit" ? (content.items.find((i) => i.id === active.id) ?? null) : null;
-  const fields = contentFields(def, crmConfig, data, item);
+  const isNew = active?.mode === "new";
+
+  // Új elemnél a képek a mentésig itt várnak, és az elemmel együtt mentődnek
+  // (így a képek már létrehozáskor feltölthetők és beszúrhatók).
+  const [draft, setDraft] = useState<{
+    for: ContentTarget | null;
+    key: string;
+    images: MediaImage[];
+  }>(() => ({ for: null, key: newId(), images: [] }));
+  if (isNew && draft.for !== active) setDraft({ for: active, key: newId(), images: [] });
+  const images = item ? item.images : isNew ? draft.images : [];
+
+  const insertable = def.coverImage ? splitCoverImages(images).inline : images;
+  const fields = contentFields(def, crmConfig, data, item).map((f) =>
+    !item && f.type === "markdown" && f.images !== undefined
+      ? { ...f, images: insertable.map((img) => ({ id: img.id, url: img.url, alt: altOf(img) })) }
+      : f
+  );
   const source: object | null =
     item ??
     (active?.mode === "new"
       ? { custom: {}, status: "draft", ...def.defaults?.(), ...active.defaults }
       : null);
 
-  const imageFolder = (i: ContentItem) =>
-    `${crmConfig.media.folder}/${def.addonId}/${folderSegment(i.slug || slugify(i.title) || i.id)}`;
-  const updateImages = (fn: (images: ContentItem["images"]) => ContentItem["images"]) =>
+  const folder = item
+    ? `${crmConfig.media.folder}/${def.addonId}/${folderSegment(item.slug || slugify(item.title) || item.id)}`
+    : `${crmConfig.media.folder}/${def.addonId}/uj-${draft.key}`;
+  const limit = def.maxImages + (def.coverImage ? 1 : 0);
+  const updateImages = (fn: (images: ContentItem["images"]) => ContentItem["images"]) => {
+    if (!item) {
+      setDraft((d) => ({ ...d, images: fn(d.images).slice(0, limit) }));
+      return;
+    }
     update((d) => ({
       items: d.items.map((i) =>
-        i.id === item?.id
-          ? { ...i, images: fn(i.images).slice(0, def.maxImages + (def.coverImage ? 1 : 0)) }
-          : i
+        i.id === item.id ? { ...i, images: fn(i.images).slice(0, limit) } : i
       ),
     }));
+  };
 
   // Teljes oldalas szerkesztő (pl. blog): széles szöveg, a képek mellette.
   const page = def.editor === "page";
@@ -133,6 +156,8 @@ export function ContentSheet({ def, target, onClose }: Props) {
                   ...patch,
                   title: String(patch.title),
                   custom: { ...item?.custom, ...(patch.custom as object) },
+                  // Új elemnél a már feltöltött képek is vele mentődnek.
+                  ...(item ? {} : { images: draft.images }),
                 } as Parameters<typeof saveContentItem>[1];
                 update(
                   (d) => saveContentItem(d, input, item?.id ?? null, { hasPage: def.hasPage }).data
@@ -147,14 +172,14 @@ export function ContentSheet({ def, target, onClose }: Props) {
                 page && "lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
               )}
             >
-              {item && def.coverImage && (
+              {(item || isNew) && def.coverImage && (
                 <>
                   <PhotoManager
                     title={t("photos.coverTitle")}
                     coverBadge={false}
-                    photos={splitCoverImages(item.images).cover}
+                    photos={splitCoverImages(images).cover}
                     max={1}
-                    folder={imageFolder(item)}
+                    folder={folder}
                     onAdd={(added) =>
                       updateImages((current) =>
                         joinCoverImages(added.slice(0, 1), splitCoverImages(current).inline)
@@ -170,9 +195,9 @@ export function ContentSheet({ def, target, onClose }: Props) {
                     <PhotoManager
                       title={t("photos.inline")}
                       coverBadge={false}
-                      photos={splitCoverImages(item.images).inline}
+                      photos={splitCoverImages(images).inline}
                       max={def.maxImages}
-                      folder={imageFolder(item)}
+                      folder={folder}
                       onAdd={(added) =>
                         updateImages((current) => {
                           const { cover, inline } = splitCoverImages(current);
@@ -188,11 +213,11 @@ export function ContentSheet({ def, target, onClose }: Props) {
                   )}
                 </>
               )}
-              {item && !def.coverImage && def.maxImages > 0 && (
+              {(item || isNew) && !def.coverImage && def.maxImages > 0 && (
                 <PhotoManager
-                  photos={item.images}
+                  photos={images}
                   max={def.maxImages}
-                  folder={imageFolder(item)}
+                  folder={folder}
                   onAdd={(images) => updateImages((current) => [...current, ...images])}
                   onChange={(images) => updateImages(() => images)}
                 />
