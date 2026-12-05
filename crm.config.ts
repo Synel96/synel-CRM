@@ -17,7 +17,14 @@ export default defineCrmConfig({
 
   brand: {
     name: "Synelweb CRM",
-    accentColor: "#2B5FD9",
+    // A synelweb.hu kiemelőszíne (pink), fehér háttéren is olvashatóan.
+    // A többi arculati elem (sötét navy téma, borostyán-pink logó, Orbitron
+    // márkanév) a pages/brand.css-ben.
+    accentColor: "#e6007a",
+  },
+  pwa: {
+    themeColor: "#0b0f19",
+    backgroundColor: "#0b0f19",
   },
   locale: "hu",
   currency: "HUF",
