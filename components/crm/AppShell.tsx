@@ -94,7 +94,7 @@ function Brand() {
           {crmConfig.brand.name.slice(0, 1)}
         </span>
       )}
-      {crmConfig.brand.name}
+      <span className="crm-brand-name">{crmConfig.brand.name}</span>
     </a>
   );
 }
