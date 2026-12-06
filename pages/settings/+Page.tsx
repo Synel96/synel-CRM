@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { CrmPage } from "@/components/crm/Page";
 import { InstallCard } from "@/components/crm/InstallCard";
+import { NotificationsCard } from "@/components/crm/NotificationsCard";
 import { activeAddons } from "@/src/crm/addon-registry";
 import { industryOf } from "@/src/crm/industries";
 import { getImageUploader } from "@/src/crm/media";
@@ -137,6 +138,8 @@ export default function Page() {
         </Card>
 
         <InstallCard />
+
+        <NotificationsCard />
 
         <Card>
           <CardTitle>{t("settings.data")}</CardTitle>

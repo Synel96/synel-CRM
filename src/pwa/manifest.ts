@@ -67,10 +67,20 @@ export function buildManifest(config: CrmConfig) {
  * - minden más (ikonok, betűk, manifest): a tárból, a háttérben frissítve.
  * Új buildnél új tárnév → a régi törlődik, az új SW azonnal átveszi az irányítást.
  */
-export function buildServiceWorker(version: string, precache: string[]): string {
+/**
+ * A service worker: gyorsítótár (offline indulás) és push értesítések.
+ * A push üzenet JSON: { title, body, url, tag }; rákoppintva az `url` nyílik
+ * meg a CRM-ben (csak saját címre), egy már nyitott ablakban, ha van.
+ */
+export function buildServiceWorker(
+  version: string,
+  precache: string[],
+  icon: string = ICONS.icon192
+): string {
   return `/* CRM service worker – ${version} */
 const CACHE = ${JSON.stringify(`crm-${version}`)};
 const PRECACHE = ${JSON.stringify(precache)};
+const ICON = ${JSON.stringify(icon)};
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -121,6 +131,40 @@ self.addEventListener("fetch", (event) => {
         .then((res) => put(request, res))
         .catch(() => hit || Response.error());
       return hit || fresh;
+    })
+  );
+});
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : "" };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "CRM", {
+      body: data.body || "",
+      tag: data.tag,
+      icon: ICON,
+      badge: ICON,
+      data: { url: data.url || "/" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin);
+  if (url.origin !== self.location.origin) return;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((w) => new URL(w.url).origin === url.origin);
+      if (!open) return self.clients.openWindow(url.href);
+      return open
+        .focus()
+        .then((w) => w.navigate(url.href))
+        .catch(() => self.clients.openWindow(url.href));
     })
   );
 });

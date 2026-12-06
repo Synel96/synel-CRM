@@ -16,6 +16,21 @@ const hu = {
   "pwa.ios": "iPhone / iPad: Safariban a Megosztás gomb → „Főképernyőhöz adás”.",
   "pwa.unavailable":
     "Ha nem jelenik meg a gomb: a böngésző menüjéből telepíthető (pl. Chrome: ⋮ → „Telepítés”, Edge: … → „Alkalmazások”).",
+  "push.title": "Értesítések",
+  "push.hint":
+    "Új ajánlatkérésnél értesítést kapsz ezen a készüléken, akkor is, ha a CRM nincs nyitva. Minden készüléken külön kell bekapcsolni.",
+  "push.enable": "Értesítések bekapcsolása",
+  "push.disable": "Kikapcsolás",
+  "push.on": "Bekapcsolva ezen a készüléken.",
+  "push.test": "Próbaértesítés",
+  "push.testSent": "Elküldve – pár másodpercen belül megérkezik.",
+  "push.testNone": "Ehhez a fiókhoz nincs bekapcsolt készülék.",
+  "push.error": "Nem sikerült. Próbáld újra egy kicsit később.",
+  "push.denied":
+    "A böngésző letiltotta az értesítéseket ennél az oldalnál. A böngésző beállításaiban (a címsor melletti lakat ikon) engedélyezheted, utána itt bekapcsolhatod.",
+  "push.iosInstall":
+    "iPhone / iPad: előbb tedd a CRM-et a főképernyőre (Safari: Megosztás → „Főképernyőhöz adás”), és onnan megnyitva kapcsold be. iOS 16.4 vagy újabb kell hozzá.",
+  "push.unsupported": "Ez a böngésző nem tud push értesítést fogadni.",
   "nav.menu": "Menü",
   "group.business": "Üzlet",
   "group.content": "Tartalomkezelés",
@@ -298,6 +313,21 @@ const en: Record<MessageKey, string> = {
     "The CRM can be installed on phones and computers: its own icon, opens without the browser.",
   "pwa.installed": "Installed – running as an app.",
   "pwa.ios": "iPhone / iPad: in Safari tap Share → “Add to Home Screen”.",
+  "push.title": "Notifications",
+  "push.hint":
+    "Get a notification on this device when a new quote request comes in, even while the CRM is closed. Turn it on separately on each device.",
+  "push.enable": "Turn on notifications",
+  "push.disable": "Turn off",
+  "push.on": "On for this device.",
+  "push.test": "Test notification",
+  "push.testSent": "Sent – it arrives in a few seconds.",
+  "push.testNone": "No device has notifications on for this account.",
+  "push.error": "That didn't work. Please try again a bit later.",
+  "push.denied":
+    "The browser blocks notifications for this site. Allow them in the browser's site settings (the lock icon by the address bar), then turn them on here.",
+  "push.iosInstall":
+    "iPhone / iPad: first add the CRM to the Home Screen (Safari: Share → “Add to Home Screen”), open it from there and turn notifications on. Needs iOS 16.4 or later.",
+  "push.unsupported": "This browser can't receive push notifications.",
   "pwa.unavailable":
     "If there is no button: install it from the browser menu (e.g. Chrome: ⋮ → “Install”).",
   "nav.menu": "Menu",

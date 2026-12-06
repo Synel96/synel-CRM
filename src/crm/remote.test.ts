@@ -169,4 +169,36 @@ describe("createApiClient", () => {
     await expect(client.loadCollections()).rejects.toThrow();
     expect(client.getAuth()).toEqual({ status: "anonymous", error: "expired" });
   });
+
+  it("push értesítés: kulcs, feliratkozás, leiratkozás, próba", async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      if (url.endsWith("/auth/me/"))
+        return json(200, {
+          authenticated: true,
+          user: { username: "a", name: "" },
+          csrfToken: "t",
+        });
+      if (url.endsWith("/push/test/")) return json(200, { sent: 2 });
+      if (url.endsWith("/push/") && (init.method ?? "GET") === "GET")
+        return json(200, { publicKey: "BKey" });
+      return json(201, { ok: true });
+    }) as typeof fetch;
+    const client = createApiClient("https://api.example.hu", fetchImpl);
+    await client.checkSession();
+    expect(await client.pushKey()).toBe("BKey");
+    const subscription = { endpoint: "https://push.example/1", keys: { p256dh: "p", auth: "a" } };
+    await client.pushSubscribe(subscription);
+    expect(calls.at(-1)!.init.method).toBe("POST");
+    expect(JSON.parse(calls.at(-1)!.init.body as string)).toEqual({ subscription });
+    expect((calls.at(-1)!.init.headers as Record<string, string>)["X-CSRFToken"]).toBe("t");
+    await client.pushUnsubscribe("https://push.example/1");
+    expect(calls.at(-1)!.init.method).toBe("DELETE");
+    expect(JSON.parse(calls.at(-1)!.init.body as string)).toEqual({
+      endpoint: "https://push.example/1",
+    });
+    expect(await client.pushTest()).toBe(2);
+    expect(calls.at(-1)!.url).toBe("https://api.example.hu/crm-api/push/test/");
+  });
 });
