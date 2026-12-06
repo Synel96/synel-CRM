@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import crmConfig from "@/crm.config";
 import { activeAddons } from "./addon-registry";
 import { applyCoreRemove, ensureAddonData } from "./addon-data";
@@ -6,12 +6,19 @@ import type { CrmAddon } from "./addons";
 import type { CrmConfig } from "./config";
 import { createDemoData } from "./seed";
 import * as ops from "./operations";
+import { t } from "./i18n";
 import { can, collectionArea, permissionsOf } from "./permissions";
-import { apiAdapter, getApiClient, SyncError } from "./remote";
+import { apiAdapter, getApiClient, patchCollections, SyncError, type RemoteRecord } from "./remote";
 import { localStorageAdapter, type StorageAdapter } from "./storage";
 import { emptyData, type Collection, type CrmData, type Id, type NewRecord } from "./types";
 
-type State = { status: "loading" | "ready" | "error"; data: CrmData; error?: string };
+type State = {
+  status: "loading" | "ready" | "error";
+  data: CrmData;
+  error?: string;
+  /** Tájékoztatás (pl. ütközés: a rekordot közben más módosította). */
+  notice?: string;
+};
 
 type StoreOptions = {
   config: CrmConfig;
@@ -47,6 +54,38 @@ export function createCrmStore(adapter: StorageAdapter, options: StoreOptions) {
     );
   };
 
+  // Ütközés: a szerver változata kerül az adatba, és szólunk róla.
+  adapter.onConflict?.((items, messages) => {
+    set({
+      ...state,
+      data: patchCollections(
+        state.data,
+        items.map((i) => ({ ...i, record: i.record as RemoteRecord | null }))
+      ),
+      notice: `${messages.join(" · ")}. ${t("common.conflictHint")}`,
+    });
+  });
+
+  const normalize = (data: CrmData) => ensureAddonData(data, addons, config, { seed: false });
+  let refreshing = false;
+
+  /** Friss adat a szerverről (backendes mód); a helyi, még el nem mentett módosítások megmaradnak. */
+  async function refresh() {
+    if (!adapter.refresh || state.status !== "ready" || refreshing) return;
+    refreshing = true;
+    try {
+      const result = await adapter.refresh(normalize, () => state.data);
+      if (!result) return;
+      if (result.dirty) commit(result.data);
+      else if (JSON.stringify(result.data) !== JSON.stringify(state.data))
+        set({ ...state, data: result.data });
+    } catch (err) {
+      console.warn("CRM frissítés sikertelen", err);
+    } finally {
+      refreshing = false;
+    }
+  }
+
   const demoData = () => ensureAddonData(createDemoData(config), addons, config, { seed: true });
 
   async function start() {
@@ -76,6 +115,10 @@ export function createCrmStore(adapter: StorageAdapter, options: StoreOptions) {
     },
     getState: () => state,
     start,
+    refresh,
+    dismissNotice() {
+      if (state.notice) set({ ...state, notice: undefined });
+    },
     remote: options.remote === true,
 
     create<C extends Collection>(collection: C, input: NewRecord<C>) {
@@ -157,4 +200,28 @@ export function useCrm() {
   const store = getCrmStore();
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
   return { ...state, store };
+}
+
+export const REFRESH_MS = 60_000;
+
+/**
+ * Backendes módban percenként, és amikor a lap újra látható lesz, frissíti
+ * az adatokat a szerverről, így a többiek módosításai is megjelennek.
+ */
+export function useAutoRefresh(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled || !getApiClient()) return;
+    const store = getCrmStore();
+    const tick = () => {
+      if (document.visibilityState === "visible") void store.refresh();
+    };
+    const timer = setInterval(tick, REFRESH_MS);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("focus", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("focus", tick);
+    };
+  }, [enabled]);
 }

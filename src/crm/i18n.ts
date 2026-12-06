@@ -199,6 +199,8 @@ const hu = {
   "common.moduleDisabled": "Ez a modul ennél az ügyfélnél ki van kapcsolva.",
   "common.saveError": "A mentés nem sikerült – ellenőrizd a böngésző tárhelyét.",
   "common.saveErrorRemote": "A mentés nem sikerült, a következő módosításkor újrapróbálom:",
+  "common.dismiss": "Rendben",
+  "common.conflictHint": "A friss változatot betöltöttem: nézd át, és ha kell, módosítsd újra.",
 
   "auth.title": "Bejelentkezés",
   "auth.username": "Felhasználónév",
@@ -582,6 +584,9 @@ const en: Record<MessageKey, string> = {
   "common.moduleDisabled": "This module is disabled for this client.",
   "common.saveError": "Saving failed – check the browser storage.",
   "common.saveErrorRemote": "Saving failed; it will be retried on the next change:",
+  "common.dismiss": "OK",
+  "common.conflictHint":
+    "The latest version is loaded: check it and make your change again if needed.",
 
   "auth.title": "Sign in",
   "auth.username": "Username",

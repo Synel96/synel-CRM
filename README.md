@@ -429,6 +429,18 @@ ugyfel.hu (weboldal)         ──csak olvas, publikus──▶  API
   JSON-tárolóba ír, vagy a meglévő tábláiba (pl. a weboldal blogposztjai közé).
 - **Mentés:** csak a különbség megy át (új, módosult, törölt rekord), sorban.
   Ami nem sikerült, az hibasávot kap, és a következő módosításkor újra megy.
+- **Ütközésfigyelés (ajánlott):** ha a `/data/` válasz `versions` mezőt is ad
+  (`{ [gyűjtemény]: { [id]: verzió } }`, pl. a rekord JSON-jának hash-e), a CRM
+  minden módosításhoz elküldi, melyik verziót szerkesztette (`base`; új
+  rekordnál `null`). Ha a szerveren közben megváltozott, a backend nem menti,
+  hanem `{ ok: false, error, conflict: { record, version, by, at } }` választ
+  ad (`record: null`: közben törölték). A CRM ekkor a szerver változatát tölti
+  be, és sárga sávban kiírja, ki módosította. Sikeres mentésnél a válasz
+  `version` mezője a rekord új verziója. `base` nélkül (régebbi CRM) a backend
+  nem ellenőriz.
+- **Frissítés:** backendes módban a CRM percenként, és amikor a lap újra
+  látható lesz, újratölti a `/data/`-t, így a többiek módosításai is
+  megjelennek. A még el nem mentett helyi módosítások megmaradnak.
 - **Munkamenet:** süti alapú (`credentials: "include"`), a nem olvasó kérések
   `X-CSRFToken` fejlécet kapnak a `/me/` válaszából. Ehhez a CRM és az API
   egy domain alatt legyen (pl. `app.ugyfel.hu` és `api.ugyfel.hu`), különben

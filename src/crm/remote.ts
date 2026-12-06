@@ -8,8 +8,16 @@
  *   GET  {api}/crm-api/auth/me/      → { authenticated, user?, csrfToken }
  *   POST {api}/crm-api/auth/login/   { username, password } → ugyanaz, mint a /me/
  *   POST {api}/crm-api/auth/logout/
- *   GET  {api}/crm-api/data/         → { collections: { [gyűjtemény]: rekord[] } }
+ *   GET  {api}/crm-api/data/         → { collections: { [gyűjtemény]: rekord[] }, versions? }
  *   POST {api}/crm-api/sync/         { changes: Change[] } → { results: Result[] }
+ *
+ * Ütközésfigyelés (opcionális): ha a backend a betöltéskor rekordonként
+ * verziót ad (versions: { [gyűjtemény]: { [id]: verzió } }), a CRM minden
+ * módosításhoz elküldi, melyik verziót szerkesztette ("base"; új rekordnál
+ * null). Ha a szerveren közben megváltozott, a backend nem menti, hanem
+ * { ok: false, conflict: { record, version, by, at } } választ ad; a CRM
+ * ekkor a szerver változatát tölti be, és szól, ki módosította. A CRM
+ * percenként (és amikor visszatérsz a lapra) frissíti az adatokat.
  *
  * Opcionális (felhasználók és szerepkörök, lásd README):
  *   PATCH {api}/crm-api/auth/me/  { name?, avatar? }   GET {api}/crm-api/users/
@@ -40,10 +48,53 @@ export type RemoteRecord = { id: string; [key: string]: unknown };
 export type Collections = Record<string, RemoteRecord[]>;
 
 export type Change =
-  | { op: "upsert"; collection: string; id: string; record: RemoteRecord }
-  | { op: "delete"; collection: string; id: string };
+  | { op: "upsert"; collection: string; id: string; record: RemoteRecord; base?: string | null }
+  | { op: "delete"; collection: string; id: string; base?: string | null };
 
-export type ChangeResult = { collection: string; id: string; ok: boolean; error?: string };
+/** A rekord közben megváltozott a szerveren: ez a szerver változata (null: törölték). */
+export type Conflict = {
+  record: RemoteRecord | null;
+  version: string | null;
+  by: string;
+  at: string | null;
+};
+
+export type ChangeResult = {
+  collection: string;
+  id: string;
+  ok: boolean;
+  error?: string;
+  /** Sikeres mentés után a rekord új verziója a szerveren. */
+  version?: string | null;
+  conflict?: Conflict;
+};
+
+/** Rekordverziók gyűjteményenként (lásd ütközésfigyelés fent). */
+export type Versions = Record<string, Record<string, string | null>>;
+
+/** Rekordok cseréje/törlése a CrmData-ban, gyűjtemény + id szerint. */
+export function patchCollections(
+  data: CrmData,
+  items: { collection: string; id: string; record: RemoteRecord | null }[]
+): CrmData {
+  if (!items.length) return data;
+  const collections = toCollections(data);
+  for (const { collection, id, record } of items) {
+    const list = (collections[collection] ?? []).filter((r) => r.id !== id);
+    if (record) {
+      const i = (collections[collection] ?? []).findIndex((r) => r.id === id);
+      list.splice(i < 0 ? list.length : i, 0, record);
+    }
+    collections[collection] = list;
+  }
+  return fromCollections(collections);
+}
+
+const changeItem = (c: Change) => ({
+  collection: c.collection,
+  id: c.id,
+  record: c.op === "upsert" ? c.record : null,
+});
 
 const CORE = ["contacts", "companies", "deals", "tasks", "activities"] as const;
 const META_ID = "@";
@@ -308,6 +359,12 @@ export function createApiClient(baseUrl: string, fetchImpl: typeof fetch = (...a
     },
     loadCollections: () =>
       request<{ collections: Collections }>("/crm-api/data/").then((r) => r.collections ?? {}),
+    /** Adatok és (ha a backend adja) rekordverziók az ütközésfigyeléshez. */
+    loadData: () =>
+      request<{ collections: Collections; versions?: Versions }>("/crm-api/data/").then((r) => ({
+        collections: r.collections ?? {},
+        versions: r.versions ?? null,
+      })),
     sync: (changes: Change[]) =>
       request<{ results: ChangeResult[] }>("/crm-api/sync/", {
         method: "POST",
@@ -420,24 +477,77 @@ export function apiAdapter(
   let snapshot: Snapshot = new Map();
   let latest: CrmData | null = null;
   let running: Promise<void> | null = null;
+  // Rekordverziók a szerverről; null: a backend nem ad (nincs ütközésfigyelés).
+  let versions: Map<string, string | null> | null = null;
+  let onConflict: ((items: ReturnType<typeof changeItem>[], messages: string[]) => void) | null =
+    null;
+  const key = (collection: string, id: string) => `${collection}\u0000${id}`;
+
+  const toMap = (v: Versions | null) => {
+    if (!v) return null;
+    const map = new Map<string, string | null>();
+    for (const [collection, ids] of Object.entries(v))
+      for (const [id, version] of Object.entries(ids ?? {})) map.set(key(collection, id), version);
+    return map;
+  };
+
+  async function load() {
+    if (client.loadData) {
+      const r = await client.loadData();
+      return { collections: r.collections, versions: toMap(r.versions) };
+    }
+    return { collections: await client.loadCollections(), versions: null };
+  }
+
+  /** A módosítás mellé: melyik szerverváltozatot szerkesztettük (új rekord: null). */
+  function withBase(change: Change): Change {
+    if (!versions) return change;
+    const k = key(change.collection, change.id);
+    if (versions.has(k)) return { ...change, base: versions.get(k) ?? null };
+    return change.op === "upsert" ? { ...change, base: null } : change;
+  }
 
   async function flush() {
     while (latest) {
       const target = latest;
       latest = null;
-      const changes = diffSnapshots(snapshot, target).filter(allowed);
+      const changes = diffSnapshots(snapshot, target).filter(allowed).map(withBase);
       if (!changes.length) continue;
       const results = await client.sync(changes);
       snapshot = applyResults(snapshot, changes, results);
-      const failures = results.filter((r) => !r.ok);
+      const conflicts: ReturnType<typeof changeItem>[] = [];
+      const messages: string[] = [];
+      for (const r of results) {
+        const k = key(r.collection, r.id);
+        if (r.ok && "version" in r) {
+          if (r.version == null) versions?.delete(k);
+          else versions?.set(k, r.version);
+        }
+        if (!r.ok && r.conflict) {
+          // A szerver változata nyer: az nem íródik felül, a helyi módosítás nem megy újra.
+          const record = r.conflict.record;
+          const coll = snapshot.get(r.collection) ?? new Map<string, string>();
+          if (record) coll.set(r.id, JSON.stringify(record));
+          else coll.delete(r.id);
+          snapshot.set(r.collection, coll);
+          if (record) versions?.set(k, r.conflict.version);
+          else versions?.delete(k);
+          conflicts.push({ collection: r.collection, id: r.id, record });
+          messages.push(r.error ?? r.id);
+        }
+      }
+      if (conflicts.length) onConflict?.(conflicts, messages);
+      const failures = results.filter((r) => !r.ok && !r.conflict);
       if (failures.length) throw new SyncError(failures);
     }
   }
 
   return {
     async load() {
-      const data = fromCollections(await client.loadCollections());
+      const r = await load();
+      const data = fromCollections(r.collections);
       snapshot = snapshotOf(data);
+      versions = r.versions;
       return data;
     },
     markSynced(data) {
@@ -451,6 +561,34 @@ export function apiAdapter(
         });
       }
       return running;
+    },
+    onConflict(listener) {
+      onConflict = listener;
+    },
+    async refresh(normalize, getLocal) {
+      if (running || latest) return null;
+      const r = await load();
+      // Közben mentés indult: most kimarad, a következő frissítés behozza.
+      if (running || latest) return null;
+      const local = getLocal();
+      const pending = diffSnapshots(snapshot, local);
+      const server = normalize(fromCollections(r.collections));
+      const next = r.versions;
+      // A még el nem mentett helyi módosítások a régi alapverzióval mennek:
+      // ha közben más is módosította, az ütközésként derül ki.
+      if (next && versions) {
+        for (const c of pending) {
+          const k = key(c.collection, c.id);
+          if (versions.has(k)) next.set(k, versions.get(k) ?? null);
+          else next.delete(k);
+        }
+      }
+      snapshot = snapshotOf(server);
+      versions = next;
+      return {
+        data: patchCollections(server, pending.map(changeItem)),
+        dirty: pending.length > 0,
+      };
     },
     async clear() {
       // Szándékosan nem töröl a backendről: ott a weboldal tartalma is van.

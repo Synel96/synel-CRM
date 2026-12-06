@@ -15,6 +15,25 @@ export interface StorageAdapter {
    * normalizálás önmagában nem okoz mentést (lásd remote.ts).
    */
   markSynced?(data: CrmData): void;
+  /**
+   * Backendes mód: ha egy mentés ütközött (a rekordot közben más módosította
+   * vagy törölte), ezekkel a szerverváltozatokkal kell frissíteni az adatot.
+   */
+  onConflict?(
+    listener: (
+      items: { collection: string; id: string; record: { id: string } | null }[],
+      messages: string[]
+    ) => void
+  ): void;
+  /**
+   * Backendes mód: friss adat a szerverről, a még el nem mentett helyi
+   * módosításokkal együtt (dirty: van mit menteni). null: most nem lehet
+   * (épp mentés fut).
+   */
+  refresh?(
+    normalize: (data: CrmData) => CrmData,
+    getLocal: () => CrmData
+  ): Promise<{ data: CrmData; dirty: boolean } | null>;
 }
 
 export function localStorageAdapter(key: string): StorageAdapter {
