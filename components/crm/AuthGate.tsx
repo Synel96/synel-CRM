@@ -11,6 +11,7 @@ import { accentButton } from "./Page";
 import { t } from "@/src/crm/i18n";
 import type { ApiClient, AuthState } from "@/src/crm/remote";
 import { getApiClient, useCrm } from "@/src/crm/store";
+import { disablePush } from "@/src/pwa/push";
 
 const noop = () => () => {};
 const checking: AuthState = { status: "checking" };
@@ -142,8 +143,12 @@ export function LogoutButton() {
       size="sm"
       title={auth.user.name || auth.user.username}
       onClick={() => {
-        void getApiClient()
-          ?.logout()
+        const client = getApiClient();
+        if (!client) return;
+        // A következő felhasználó ne kapja ennek a fióknak az értesítéseit.
+        void disablePush(client)
+          .catch(() => null)
+          .then(() => client.logout())
           .then(() => window.location.reload());
       }}
     >

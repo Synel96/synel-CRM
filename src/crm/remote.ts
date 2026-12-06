@@ -11,6 +11,9 @@
  *   GET  {api}/crm-api/data/         → { collections: { [gyűjtemény]: rekord[] } }
  *   POST {api}/crm-api/sync/         { changes: Change[] } → { results: Result[] }
  *
+ * Opcionális (push értesítések, lásd README):
+ *   GET/POST/DELETE {api}/crm-api/push/   POST {api}/crm-api/push/test/
+ *
  * Gyűjtemények: a mag tömbjei ("contacts", "deals", …), a bővítmények
  * rekordlistái ("addon:<id>:<kulcs>", pl. "addon:blog:items"), és a
  * bővítmények egyéb (nem lista) adatai egy rekordban ("addon:<id>", id: "@").
@@ -243,6 +246,16 @@ export function createApiClient(baseUrl: string, fetchImpl: typeof fetch = (...a
         method: "POST",
         body: { folder, kind },
       }),
+    /** Push értesítések: a szerver nyilvános (VAPID) kulcsa. */
+    pushKey: () => request<{ publicKey: string }>("/crm-api/push/").then((r) => r.publicKey),
+    /** Ez a készülék kérjen értesítést (a böngésző feliratkozása). */
+    pushSubscribe: (subscription: PushSubscriptionJSON) =>
+      request("/crm-api/push/", { method: "POST", body: { subscription } }),
+    pushUnsubscribe: (endpoint: string) =>
+      request("/crm-api/push/", { method: "DELETE", body: { endpoint } }),
+    /** Próbaértesítés a saját készülékekre; hány ment ki. */
+    pushTest: () =>
+      request<{ sent: number }>("/crm-api/push/test/", { method: "POST" }).then((r) => r.sent),
     /** Rövid ideig érvényes letöltési link egy privát dokumentumhoz. */
     documentUrl: (publicId: string) =>
       request<{ url: string }>("/crm-api/media/document-url/", {

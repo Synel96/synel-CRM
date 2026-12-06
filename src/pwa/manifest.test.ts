@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { defineCrmConfig } from "../crm/config";
 import { buildManifest, buildServiceWorker, themeColor } from "./manifest";
 
@@ -42,5 +42,60 @@ describe("PWA", () => {
     expect(sw).toContain('url.pathname.startsWith("/crm-api")');
     expect(sw).toContain("url.origin !== self.location.origin");
     expect(() => new Function(sw)).not.toThrow();
+  });
+
+  it("service worker: push értesítés megjelenítése, rákoppintva a CRM-ben nyílik", async () => {
+    const sw = buildServiceWorker("abc123", ["/"]);
+    const handlers: Record<string, (event: unknown) => void> = {};
+    const showNotification = vi.fn(async () => undefined);
+    const navigate = vi.fn(async () => undefined);
+    const focused = { navigate };
+    const openWindow = vi.fn(async () => null);
+    let windows: { url: string; focus: () => Promise<typeof focused> }[] = [];
+    const self = {
+      location: { origin: "https://app.example.hu" },
+      registration: { showNotification },
+      clients: { matchAll: async () => windows, openWindow, claim: async () => undefined },
+      addEventListener: (type: string, fn: (event: unknown) => void) => (handlers[type] = fn),
+    };
+    new Function("self", "caches", sw)(self, {});
+
+    const waits: Promise<unknown>[] = [];
+    const waitUntil = (p: Promise<unknown>) => waits.push(p);
+    const payload = {
+      title: "Új ajánlatkérés",
+      body: "Kiss Anna",
+      url: "/deals?id=d1",
+      tag: "quote-1",
+    };
+    handlers.push({ data: { json: () => payload, text: () => "" }, waitUntil });
+    await Promise.all(waits);
+    expect(showNotification).toHaveBeenCalledWith("Új ajánlatkérés", {
+      body: "Kiss Anna",
+      tag: "quote-1",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      data: { url: "/deals?id=d1" },
+    });
+
+    const click = (url: string) => {
+      const close = vi.fn();
+      handlers.notificationclick({ notification: { close, data: { url } }, waitUntil });
+      expect(close).toHaveBeenCalled();
+    };
+    // Nincs nyitott ablak: új nyílik.
+    click("/deals?id=d1");
+    await Promise.all(waits);
+    expect(openWindow).toHaveBeenCalledWith("https://app.example.hu/deals?id=d1");
+    // Nyitott CRM-ablak: azt hozza előre és oda navigál.
+    windows = [{ url: "https://app.example.hu/", focus: async () => focused }];
+    click("/deals?id=d2");
+    await Promise.all(waits);
+    expect(navigate).toHaveBeenCalledWith("https://app.example.hu/deals?id=d2");
+    // Idegen címet nem nyit meg.
+    openWindow.mockClear();
+    click("https://evil.example/");
+    await Promise.all(waits);
+    expect(openWindow).not.toHaveBeenCalled();
   });
 });
