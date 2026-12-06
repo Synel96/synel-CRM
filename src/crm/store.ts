@@ -6,6 +6,7 @@ import type { CrmAddon } from "./addons";
 import type { CrmConfig } from "./config";
 import { createDemoData } from "./seed";
 import * as ops from "./operations";
+import { can, collectionArea, permissionsOf } from "./permissions";
 import { apiAdapter, getApiClient, SyncError } from "./remote";
 import { localStorageAdapter, type StorageAdapter } from "./storage";
 import { emptyData, type Collection, type CrmData, type Id, type NewRecord } from "./types";
@@ -132,7 +133,15 @@ export function getCrmStore(): CrmStore {
   if (!instance) {
     const client = getApiClient();
     instance = createCrmStore(
-      client ? apiAdapter(client) : localStorageAdapter(crmConfig.storageKey),
+      client
+        ? apiAdapter(client, (change) =>
+            can(
+              permissionsOf(client.getAuth()),
+              collectionArea(change.collection, activeAddons()),
+              change.op === "delete" ? "delete" : "edit"
+            )
+          )
+        : localStorageAdapter(crmConfig.storageKey),
       {
         config: crmConfig,
         addons: activeAddons(),

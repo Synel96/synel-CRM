@@ -32,6 +32,12 @@ export interface CrmAddon<D = unknown> {
    * pl. ingatlanok) vagy "content" (tartalomkezelés: blog, galéria, …).
    */
   group?: AddonGroup;
+  /**
+   * Jogosultsági terület (src/crm/permissions.ts): alapból a csoportja
+   * ("content" → content, különben business); a pénzügyi bővítményeknél
+   * "finance" (pl. szerződések, kiadások).
+   */
+  area?: "business" | "finance" | "content";
   /** Menüpontok (a bővítmény csoportjába kerülnek). */
   nav: () => AddonNavItem[];
 

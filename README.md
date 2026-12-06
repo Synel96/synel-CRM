@@ -460,6 +460,53 @@ válaszánál a feliratkozást törölni kell. Kész megvalósítás Djangóban:
 Synelweb backend `crm/push.py` fájlja (a kulcspárt első használatkor maga
 generálja és tárolja).
 
+### Felhasználók és szerepkörök (backendes mód)
+
+Nyílt regisztráció nincs: az admin a **Beállítások → Felhasználók** kártyán
+e-mail-címre meghívót küld, a meghívott a linken (`/invite?token=…`) adja meg
+a nevét és a jelszavát. Ha a backend nem tud e-mailt küldeni, a kártya mutatja
+a linket, és kézzel továbbítható. Mindenki a **Profilom** kártyán (vagy a
+menü alján a nevére kattintva) szerkesztheti a saját nevét.
+
+A mag az admint ismeri. A többi szerepkört a backend kínálja fel (a Synelweb
+backendben a `CRM_ROLES` változóval, alapból `manager,employee,editor`);
+melyik ügyfélnél melyik kell, azt a telepítéskor tisztázzuk.
+
+| Szerepkör (`role`)            | Üzlet (`business`)         | Pénzügy (`finance`) | Tartalom (`content`) | Export | Felhasználók |
+| ----------------------------- | -------------------------- | ------------------- | -------------------- | ------ | ------------ |
+| `admin` – Adminisztrátor      | teljes                     | teljes              | teljes               | ✓      | ✓            |
+| `manager` – Üzletvezető       | teljes                     | teljes              | teljes               | ✓      | –            |
+| `employee` – Alkalmazott      | szerkesztés, törlés nélkül | –                   | –                    | –      | –            |
+| `editor` – Tartalomszerkesztő | –                          | –                   | teljes               | –      | –            |
+
+Területek: az **üzlet** a kapcsolatok, cégek, ajánlatok, feladatok,
+tevékenységek és dokumentumok; a **pénzügy** a diagramok és a pénzügyi
+bővítmények (szerződések, kiadások); a **tartalom** a tartalmi bővítmények.
+Egy bővítmény a területét az `area` mezővel adja meg (`"business"`,
+`"finance"` vagy `"content"`); ha nincs megadva, a tartalmi csoportba tartozó
+bővítmény tartalom, a többi üzlet. A menü, az oldalak, a törlés gombok és a
+mentés is ehhez igazodik, de a tényleges védelem a backendé: minden módosítást
+ott is ellenőrizni kell.
+
+A backend szerződése:
+
+| Végpont                               | Leírás                                                                                          |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `GET /crm-api/auth/me/` (és login)    | a `user` mezőben `{ username, name, email, permissions }`                                       |
+| `PATCH /crm-api/auth/me/`             | `{ name }`: saját név módosítása → az új munkamenet-adat                                        |
+| `GET /crm-api/users/`                 | csak admin: `{ users, invites, roles }`                                                         |
+| `POST /crm-api/users/invite/`         | `{ email, role }` → a meghívó `{ …, link, emailSent }`                                          |
+| `DELETE /crm-api/users/invites/<id>/` | meghívó visszavonása                                                                            |
+| `PATCH /crm-api/users/<id>/`          | `{ role?, active? }`: szerepkör vagy hozzáférés módosítása                                      |
+| `GET /crm-api/invite/<token>/`        | nyilvános: `{ valid, email, role, roleLabel }`                                                  |
+| `POST /crm-api/invite/<token>/`       | nyilvános, CSRF-fel: `{ name, password }` → fiók létrehozása, bejelentkeztetés, munkamenet-adat |
+
+A `permissions` formátuma:
+`{ role, areas: { business, finance, content }, export, users }`, ahol egy
+terület szintje `"none"`, `"edit"` (törlés nélkül) vagy `"full"`. Ha a backend
+nem küld `permissions` mezőt (régebbi backend), a felhasználó teljes
+hozzáférést kap, ahogy eddig.
+
 ## Képfeltöltés (Cloudinary)
 
 **Backendes módban (`VITE_API_URL`) aláírt feltöltés megy:** a CRM a

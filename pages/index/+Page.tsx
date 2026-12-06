@@ -26,6 +26,7 @@ import {
 } from "@/src/crm/dashboard";
 import { formatDate, formatDateTime, formatMoney, groupLabel, t } from "@/src/crm/i18n";
 import { addonsInGroup } from "@/src/crm/nav";
+import { addonArea, can, usePermissions } from "@/src/crm/permissions";
 import { pipelineSummary, taskBucket } from "@/src/crm/operations";
 import { relatedHref, relatedLabel } from "@/src/crm/related";
 import { recordHref } from "@/components/crm/useUrlTarget";
@@ -114,8 +115,14 @@ const KPI_ICONS: Record<KpiId, LucideIcon> = {
 
 export default function Page() {
   const { data } = useCrm();
-  const settings = dashboardSettings(crmConfig);
-  const withWidget = activeAddons().filter((a) => a.DashboardWidget);
+  const permissions = usePermissions();
+  const business = can(permissions, "business", "read");
+  const base = dashboardSettings(crmConfig);
+  // Az üzleti számok és kártyák csak annak, aki látja az üzleti részt.
+  const settings = business ? base : { ...base, kpis: [], cards: [] };
+  const withWidget = activeAddons().filter(
+    (a) => a.DashboardWidget && can(permissions, addonArea(a), "read")
+  );
   const businessWidgets = addonsInGroup(withWidget, "business");
   const contentWidgets = addonsInGroup(withWidget, "content");
   const values = kpiValues(data, crmConfig);

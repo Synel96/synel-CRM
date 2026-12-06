@@ -11,6 +11,11 @@
  *   GET  {api}/crm-api/data/         → { collections: { [gyűjtemény]: rekord[] } }
  *   POST {api}/crm-api/sync/         { changes: Change[] } → { results: Result[] }
  *
+ * Opcionális (felhasználók és szerepkörök, lásd README):
+ *   PATCH {api}/crm-api/auth/me/  { name }   GET {api}/crm-api/users/
+ *   POST {api}/crm-api/users/invite/   DELETE {api}/crm-api/users/invites/<id>/
+ *   PATCH {api}/crm-api/users/<id>/    GET/POST {api}/crm-api/invite/<token>/
+ *
  * Opcionális (push értesítések, lásd README):
  *   GET/POST/DELETE {api}/crm-api/push/   POST {api}/crm-api/push/test/
  *
@@ -23,6 +28,7 @@
  * A mentés különbség alapú: csak a módosult, új vagy törölt rekordok mennek
  * át. Ami nem sikerült, az a következő mentéskor újra megy.
  */
+import type { Permissions } from "./permissions";
 import { env } from "@/src/env";
 import { emptyData, type CrmData } from "./types";
 import type { StorageAdapter } from "./storage";
@@ -135,7 +141,32 @@ export function applyResults(snap: Snapshot, changes: Change[], results: ChangeR
 
 // ─── HTTP + bejelentkezés ────────────────────────────────────────────────
 
-export type AuthUser = { username: string; name: string };
+export type AuthUser = {
+  username: string;
+  name: string;
+  email?: string;
+  /** A backend adja; ha nincs, minden szabad (régi backend). */
+  permissions?: Permissions;
+};
+
+/** Felhasználókezelés (admin): a CRM felhasználói és a nyitott meghívók. */
+export type CrmUser = {
+  id: number;
+  username: string;
+  name: string;
+  email: string;
+  role: string;
+  active: boolean;
+  /** A rendszer tulajdonosa: nem módosítható. */
+  owner: boolean;
+  lastLogin: string | null;
+};
+export type CrmInvite = { id: number; email: string; role: string; expiresAt: string };
+export type RoleOption = { id: string; label: string };
+export type InviteResult = CrmInvite & { link: string; emailSent: boolean };
+export type InviteInfo =
+  | { valid: false }
+  | { valid: true; email: string; role: string; roleLabel: string };
 export type AuthState =
   | { status: "checking" }
   | { status: "anonymous"; error?: string }
@@ -246,6 +277,34 @@ export function createApiClient(baseUrl: string, fetchImpl: typeof fetch = (...a
         method: "POST",
         body: { folder, kind },
       }),
+    /** A bejelentkezett felhasználó a saját nevét módosítja. */
+    async updateProfile(name: string) {
+      setAuth(
+        fromSession(
+          await request<SessionResponse>("/crm-api/auth/me/", { method: "PATCH", body: { name } })
+        )
+      );
+    },
+    listUsers: () =>
+      request<{ users: CrmUser[]; invites: CrmInvite[]; roles: RoleOption[] }>("/crm-api/users/"),
+    invite: (email: string, role: string) =>
+      request<InviteResult>("/crm-api/users/invite/", { method: "POST", body: { email, role } }),
+    revokeInvite: (id: number) => request(`/crm-api/users/invites/${id}/`, { method: "DELETE" }),
+    updateUser: (id: number, patch: { role?: string; active?: boolean }) =>
+      request<CrmUser>(`/crm-api/users/${id}/`, { method: "PATCH", body: patch }),
+    /** Meghívó link (bejelentkezés nélkül): kinek és milyen szerepkörrel szól. */
+    inviteInfo: (token: string) =>
+      request<InviteInfo>(`/crm-api/invite/${encodeURIComponent(token)}/`),
+    /** A meghívott létrehozza a fiókját; utána be is van jelentkezve. */
+    async acceptInvite(token: string, name: string, password: string) {
+      // Friss CSRF-token (első látogatáskor még nincs).
+      if (!csrfToken) await request<SessionResponse>("/crm-api/auth/me/").catch(() => null);
+      const s = await request<SessionResponse>(`/crm-api/invite/${encodeURIComponent(token)}/`, {
+        method: "POST",
+        body: { name, password },
+      });
+      setAuth(fromSession(s));
+    },
     /** Push értesítések: a szerver nyilvános (VAPID) kulcsa. */
     pushKey: () => request<{ publicKey: string }>("/crm-api/push/").then((r) => r.publicKey),
     /** Ez a készülék kérjen értesítést (a böngésző feliratkozása). */
@@ -301,7 +360,11 @@ export class SyncError extends Error {
  * Tároló-adapter az API-hoz. A mentések sorban mennek (egyszerre egy kérés);
  * gyors egymás utáni módosításoknál a legutolsó állapot megy át.
  */
-export function apiAdapter(client: ApiClient): StorageAdapter {
+export function apiAdapter(
+  client: ApiClient,
+  /** Mehet-e a módosítás (jogosultság); ami nem, az el sem indul. */
+  allowed: (change: Change) => boolean = () => true
+): StorageAdapter {
   let snapshot: Snapshot = new Map();
   let latest: CrmData | null = null;
   let running: Promise<void> | null = null;
@@ -310,7 +373,7 @@ export function apiAdapter(client: ApiClient): StorageAdapter {
     while (latest) {
       const target = latest;
       latest = null;
-      const changes = diffSnapshots(snapshot, target);
+      const changes = diffSnapshots(snapshot, target).filter(allowed);
       if (!changes.length) continue;
       const results = await client.sync(changes);
       snapshot = applyResults(snapshot, changes, results);

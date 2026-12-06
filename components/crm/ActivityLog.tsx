@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { NativeSelect, Textarea } from "@/components/ui/input";
 import { formatDateTime, t } from "@/src/crm/i18n";
+import { useCan } from "@/src/crm/permissions";
 import { useCrm } from "@/src/crm/store";
 import type { ActivityKind, RelatedRef } from "@/src/crm/types";
 
@@ -10,6 +11,7 @@ const ICONS = { note: MessageSquareIcon, call: PhoneIcon, email: MailIcon, meeti
 const KINDS: ActivityKind[] = ["note", "call", "email", "meeting"];
 
 export function ActivityLog({ related }: { related: RelatedRef }) {
+  const canDelete = useCan("delete", "business");
   const { data, store } = useCrm();
   const [kind, setKind] = useState<ActivityKind>("note");
   const [body, setBody] = useState("");
@@ -76,13 +78,15 @@ export function ActivityLog({ related }: { related: RelatedRef }) {
                   </p>
                   <p className="text-sm break-words whitespace-pre-wrap">{a.body}</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => store.remove("activities", a.id)}
-                  className="text-muted-foreground hover:text-destructive self-start text-xs"
-                >
-                  {t("common.delete")}
-                </button>
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={() => store.remove("activities", a.id)}
+                    className="text-muted-foreground hover:text-destructive self-start text-xs"
+                  >
+                    {t("common.delete")}
+                  </button>
+                )}
               </li>
             );
           })}

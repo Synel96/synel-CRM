@@ -11,6 +11,7 @@ import { useUrlTarget } from "@/components/crm/useUrlTarget";
 import { CrmPage, accentButton } from "@/components/crm/Page";
 import { cn } from "@/lib/utils";
 import { edgeSpeed, partlyHidden, revealOffset } from "@/src/crm/boardDrag";
+import { useCan } from "@/src/crm/permissions";
 import { displayCustom } from "@/src/crm/fields";
 import { formatDate, formatMoney, t } from "@/src/crm/i18n";
 import { contactName, matchesQuery } from "@/src/crm/operations";
@@ -31,6 +32,7 @@ export default function Page() {
     const deal = data.deals.find((d) => d.id === id);
     if (deal && deal.stageId !== stageId) store.moveDeal(id, stageId);
   });
+  const canDelete = useCan("delete", "business");
   const removeDeal = (deal: Deal) => {
     if (window.confirm(`${deal.title}\n\n${t("common.confirmDelete")}`))
       store.remove("deals", deal.id);
@@ -159,7 +161,7 @@ export default function Page() {
                     dragging={touch.drag?.id === d.id}
                     onOpen={() => setTarget({ mode: "edit", id: d.id })}
                     onMove={(stageId) => store.moveDeal(d.id, stageId)}
-                    onDelete={() => removeDeal(d)}
+                    onDelete={canDelete ? () => removeDeal(d) : undefined}
                     handle={touch.handle(d)}
                   />
                 ))}
@@ -216,7 +218,8 @@ function DealCard({
   dragging: boolean;
   onOpen: () => void;
   onMove: (stageId: string) => void;
-  onDelete: () => void;
+  /** Nincs, ha nincs törlési joga (pl. alkalmazott). */
+  onDelete?: () => void;
   handle: HandleProps;
 }) {
   return (
@@ -239,16 +242,18 @@ function DealCard({
         >
           {deal.title}
         </button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="text-muted-foreground hover:text-destructive -mt-1 size-7 shrink-0"
-          aria-label={`${t("common.delete")}: ${deal.title}`}
-          title={t("common.delete")}
-          onClick={onDelete}
-        >
-          <Trash2Icon className="size-3.5" />
-        </Button>
+        {onDelete && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground hover:text-destructive -mt-1 size-7 shrink-0"
+            aria-label={`${t("common.delete")}: ${deal.title}`}
+            title={t("common.delete")}
+            onClick={onDelete}
+          >
+            <Trash2Icon className="size-3.5" />
+          </Button>
+        )}
         {/* Érintőképernyőn ennél fogva húzható (egérrel az egész kártya). */}
         <span
           {...handle}

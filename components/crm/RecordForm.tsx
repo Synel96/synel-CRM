@@ -8,6 +8,7 @@ import { QuickCreate } from "./QuickCreate";
 import { Input, Label, NativeSelect, Textarea } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { t } from "@/src/crm/i18n";
+import { useCan } from "@/src/crm/permissions";
 import { langKey, validate, type FormField, type FormValues } from "@/src/crm/fields";
 
 type Props = {
@@ -39,6 +40,8 @@ export function RecordForm({
   onDelete,
   extraValidate,
 }: Props) {
+  // Törölni csak az oldal területén teljes joggal lehet (pl. alkalmazott nem).
+  const canDelete = useCan("delete");
   const [values, setValues] = useState<FormValues>(initialValues);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const formId = useId();
@@ -132,7 +135,7 @@ export function RecordForm({
             {t("common.cancel")}
           </Button>
         )}
-        {onDelete && (
+        {onDelete && canDelete && (
           <Button
             type="button"
             variant="destructive"

@@ -13,22 +13,24 @@ import {
   PushDrawerTrigger,
 } from "@/components/ui/push-drawer";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { LogoutButton } from "./AuthGate";
+import { LogoutButton, UserBadge } from "./AuthGate";
 import { InstallButton } from "./InstallButton";
 import { cn } from "@/lib/utils";
 import { activeAddons } from "@/src/crm/addon-registry";
 import { t } from "@/src/crm/i18n";
 import { buildNav } from "@/src/crm/nav";
+import { can, PageAreaContext, pathArea, usePermissions } from "@/src/crm/permissions";
 import { useCrm } from "@/src/crm/store";
 
 function NavLinks({ onNavigate }: { onNavigate?: boolean }) {
   const { urlPathname } = usePageContext();
   const isActive = (href: string) =>
     href === "/" ? urlPathname === "/" : urlPathname.startsWith(href);
+  const permissions = usePermissions();
 
   return (
     <nav className="flex flex-col gap-5" aria-label={t("nav.menu")}>
-      {buildNav(crmConfig, activeAddons()).map((section) => (
+      {buildNav(crmConfig, activeAddons(), permissions).map((section) => (
         <div key={section.id} className="flex flex-col gap-0.5">
           {section.title && (
             <p
@@ -108,6 +110,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     setMenuOpen(false);
   }
   const { error, store } = useCrm();
+  const permissions = usePermissions();
+  const pageArea = pathArea(urlPathname, activeAddons());
+  const allowed = !pageArea || can(permissions, pageArea, "read");
 
   // A kiemelőszín a dokumentum gyökerén él, hogy a portálon renderelt
   // elemek (Sheet, Dialog, mobilmenü) is lássák.
@@ -125,12 +130,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="bg-sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-7 overflow-y-auto border-r px-3 py-5 md:flex">
         <Brand />
         <NavLinks />
-        <div className="mt-auto flex items-center justify-between border-t px-1 pt-4">
-          <span className="text-muted-foreground text-xs">{crmConfig.brand.name}</span>
-          <div className="flex items-center gap-1">
-            <InstallButton compact />
-            <LogoutButton />
-            <ThemeToggle />
+        <div className="mt-auto flex flex-col gap-2 border-t px-1 pt-4">
+          <UserBadge />
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-muted-foreground truncate text-xs">{crmConfig.brand.name}</span>
+            <div className="flex items-center gap-1">
+              <InstallButton compact />
+              <LogoutButton />
+              <ThemeToggle />
+            </div>
           </div>
         </div>
       </aside>
@@ -157,7 +165,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <PushDrawerTitle className="sr-only">{t("nav.menu")}</PushDrawerTitle>
                 <div className="mt-12 px-3">
                   <NavLinks onNavigate />
-                  <div className="mt-6 border-t pt-4">
+                  <div className="mt-6 flex items-center justify-between gap-2 border-t pt-4">
+                    <UserBadge />
                     <LogoutButton />
                   </div>
                 </div>
@@ -176,7 +185,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             id="page-content"
             className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-10 md:py-9"
           >
-            {children}
+            <PageAreaContext.Provider value={pageArea ?? "business"}>
+              {allowed ? (
+                children
+              ) : (
+                <p role="alert" className="text-muted-foreground">
+                  {t("users.noAccess")}
+                </p>
+              )}
+            </PageAreaContext.Provider>
           </main>
         </PushDrawerBody>
       </div>

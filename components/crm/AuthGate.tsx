@@ -2,14 +2,22 @@
  * Bejelentkezés backendes módban (VITE_API_URL). Böngészős tárolásnál
  * (nincs API) egyszerűen átengedi a tartalmat.
  */
-import { useEffect, useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import { usePageContext } from "vike-react/usePageContext";
 import crmConfig from "@/crm.config";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { accentButton } from "./Page";
-import { t } from "@/src/crm/i18n";
-import type { ApiClient, AuthState } from "@/src/crm/remote";
+import { roleLabel, t } from "@/src/crm/i18n";
+import { ApiError, type ApiClient, type AuthState, type InviteInfo } from "@/src/crm/remote";
 import { getApiClient, useCrm } from "@/src/crm/store";
 import { disablePush } from "@/src/pwa/push";
 
@@ -29,12 +37,21 @@ export function useAuth(): AuthState | null {
 export function AuthGate({ children }: { children: ReactNode }) {
   const client = getApiClient();
   const auth = useAuth();
+  const { urlPathname, urlParsed } = usePageContext();
+  const inviting = urlPathname === "/invite";
+
+  // A kiemelőszín már a bejelentkezés és a meghívó oldalán is kell.
+  useLayoutEffect(() => {
+    document.documentElement.style.setProperty("--crm-accent", crmConfig.brand.accentColor);
+  }, []);
 
   useEffect(() => {
-    if (client && client.getAuth().status === "checking") void client.checkSession();
-  }, [client]);
+    if (client && !inviting && client.getAuth().status === "checking") void client.checkSession();
+  }, [client, inviting]);
 
   if (!client || !auth) return <>{children}</>;
+  // Meghívó link: bejelentkezés nélkül is megnyílik.
+  if (inviting) return <InviteForm client={client} token={urlParsed.search.token ?? ""} />;
   if (auth.status === "checking") return <Centered>{t("auth.checking")}</Centered>;
   if (auth.status === "anonymous") return <LoginForm client={client} error={auth.error} />;
   return <DataGate>{children}</DataGate>;
@@ -154,5 +171,136 @@ export function LogoutButton() {
     >
       {t("auth.logout")}
     </Button>
+  );
+}
+
+/** Ki van bejelentkezve: név és szerepkör (a Beállítások → Profilom oldalra visz). */
+export function UserBadge() {
+  const auth = useAuth();
+  if (!auth || auth.status !== "authenticated") return null;
+  const { user } = auth;
+  const role = user.permissions?.role;
+  return (
+    <a
+      href="/settings#profile"
+      className="hover:bg-muted/60 flex min-w-0 flex-col rounded-lg px-1.5 py-1 leading-tight"
+      title={t("users.profile")}
+    >
+      <span className="truncate text-sm font-medium">{user.name || user.username}</span>
+      {role && <span className="text-muted-foreground truncate text-xs">{roleLabel(role)}</span>}
+    </a>
+  );
+}
+
+/** A meghívó link oldala: a meghívott megadja a nevét és a jelszavát. */
+function InviteForm({ client, token }: { client: ApiClient; token: string }) {
+  const id = useId();
+  const [info, setInfo] = useState<InviteInfo | "loading" | "error">(
+    token ? "loading" : { valid: false }
+  );
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!token) return;
+    client
+      .inviteInfo(token)
+      .then(setInfo)
+      .catch(() => setInfo("error"));
+  }, [client, token]);
+
+  const submit = async () => {
+    if (password !== again) {
+      setError(t("users.passwordMismatch"));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await client.acceptInvite(token, name.trim(), password);
+      window.location.replace("/");
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 400 ? err.message : t("auth.network"));
+      setBusy(false);
+    }
+  };
+
+  let body: ReactNode;
+  if (info === "loading")
+    body = <p className="text-muted-foreground text-sm">{t("common.loading")}</p>;
+  else if (info === "error") body = <p className="text-destructive text-sm">{t("auth.network")}</p>;
+  else if (!info.valid) body = <p className="text-sm">{t("users.inviteInvalid")}</p>;
+  else
+    body = (
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <p className="text-sm">
+          {t("users.inviteFor")} <strong>{info.email}</strong> ·{" "}
+          {roleLabel(info.role, info.roleLabel)}
+        </p>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${id}-name`}>{t("users.name")}</Label>
+          <Input
+            id={`${id}-name`}
+            autoComplete="name"
+            autoFocus
+            required
+            maxLength={150}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${id}-pass`}>{t("auth.password")}</Label>
+          <Input
+            id={`${id}-pass`}
+            type="password"
+            autoComplete="new-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${id}-again`}>{t("users.passwordAgain")}</Label>
+          <Input
+            id={`${id}-again`}
+            type="password"
+            autoComplete="new-password"
+            required
+            value={again}
+            onChange={(e) => setAgain(e.target.value)}
+          />
+        </div>
+        <p className="text-muted-foreground text-xs">{t("users.signInHint")}</p>
+        {error && (
+          <p role="alert" className="text-destructive text-sm">
+            {error}
+          </p>
+        )}
+        <Button type="submit" className={accentButton} disabled={busy}>
+          {t("users.createAccount")}
+        </Button>
+      </form>
+    );
+
+  return (
+    <div className="flex min-h-screen items-center justify-center p-4">
+      <Card className="w-full max-w-sm gap-5 p-6">
+        <div className="flex flex-col gap-1">
+          <p className="text-muted-foreground text-sm">{crmConfig.brand.name}</p>
+          <h1 className="text-xl font-semibold tracking-tight">{t("users.inviteTitle")}</h1>
+        </div>
+        {body}
+      </Card>
+    </div>
   );
 }
