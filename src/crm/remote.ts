@@ -11,6 +11,9 @@
  *   GET  {api}/crm-api/data/         → { collections: { [gyűjtemény]: rekord[] } }
  *   POST {api}/crm-api/sync/         { changes: Change[] } → { results: Result[] }
  *
+ * Opcionális (push értesítések, lásd README):
+ *   GET/POST/DELETE {api}/crm-api/push/   POST {api}/crm-api/push/test/
+ *
  * Gyűjtemények: a mag tömbjei ("contacts", "deals", …), a bővítmények
  * rekordlistái ("addon:<id>:<kulcs>", pl. "addon:blog:items"), és a
  * bővítmények egyéb (nem lista) adatai egy rekordban ("addon:<id>", id: "@").
