@@ -12,6 +12,7 @@ import {
 } from "react";
 import { usePageContext } from "vike-react/usePageContext";
 import crmConfig from "@/crm.config";
+import { Avatar } from "./Avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
@@ -183,11 +184,14 @@ export function UserBadge() {
   return (
     <a
       href="/settings#profile"
-      className="hover:bg-muted/60 flex min-w-0 flex-col rounded-lg px-1.5 py-1 leading-tight"
+      className="hover:bg-muted/60 flex min-w-0 items-center gap-2.5 rounded-lg px-1.5 py-1 leading-tight"
       title={t("users.profile")}
     >
-      <span className="truncate text-sm font-medium">{user.name || user.username}</span>
-      {role && <span className="text-muted-foreground truncate text-xs">{roleLabel(role)}</span>}
+      <Avatar name={user.name || user.username} src={user.avatar} online />
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-sm font-medium">{user.name || user.username}</span>
+        {role && <span className="text-muted-foreground truncate text-xs">{roleLabel(role)}</span>}
+      </span>
     </a>
   );
 }

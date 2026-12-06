@@ -13,14 +13,17 @@ import {
   PushDrawerTrigger,
 } from "@/components/ui/push-drawer";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { LogoutButton, UserBadge } from "./AuthGate";
+import { Avatar } from "./Avatar";
+import { LogoutButton, useAuth, UserBadge } from "./AuthGate";
 import { InstallButton } from "./InstallButton";
 import { cn } from "@/lib/utils";
 import { activeAddons } from "@/src/crm/addon-registry";
 import { t } from "@/src/crm/i18n";
 import { buildNav } from "@/src/crm/nav";
 import { can, PageAreaContext, pathArea, usePermissions } from "@/src/crm/permissions";
+import { getApiClient } from "@/src/crm/remote";
 import { useCrm } from "@/src/crm/store";
+import { othersOnline, useTeam, useTeamPresence } from "@/src/crm/team";
 
 function NavLinks({ onNavigate }: { onNavigate?: boolean }) {
   const { urlPathname } = usePageContext();
@@ -30,7 +33,7 @@ function NavLinks({ onNavigate }: { onNavigate?: boolean }) {
 
   return (
     <nav className="flex flex-col gap-5" aria-label={t("nav.menu")}>
-      {buildNav(crmConfig, activeAddons(), permissions).map((section) => (
+      {buildNav(crmConfig, activeAddons(), permissions, !!getApiClient()).map((section) => (
         <div key={section.id} className="flex flex-col gap-0.5">
           {section.title && (
             <p
@@ -101,6 +104,36 @@ function Brand() {
   );
 }
 
+/** Kik vannak most bent rajtam kívül (backendes módban). */
+function TeamOnline() {
+  const team = useTeam();
+  if (!getApiClient() || team.length < 2) return null;
+  const online = othersOnline(team);
+  const shown = online.slice(0, 6);
+  return (
+    <div className="flex flex-col gap-1.5 px-1.5">
+      <p className="text-muted-foreground/80 text-[11px] font-semibold tracking-[0.08em] uppercase">
+        {t("team.onlineNow")}
+      </p>
+      {online.length === 0 ? (
+        <p className="text-muted-foreground text-xs">{t("team.onlyYou")}</p>
+      ) : (
+        <ul className="flex flex-wrap items-center gap-1.5">
+          {shown.map((m) => (
+            <li key={m.id} title={m.name}>
+              <Avatar name={m.name} src={m.avatar} online />
+              <span className="sr-only">{m.name}</span>
+            </li>
+          ))}
+          {online.length > shown.length && (
+            <li className="text-muted-foreground text-xs">+{online.length - shown.length}</li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { urlPathname } = usePageContext();
@@ -112,7 +145,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { error, store } = useCrm();
   const permissions = usePermissions();
   const pageArea = pathArea(urlPathname, activeAddons());
-  const allowed = !pageArea || can(permissions, pageArea, "read");
+  const allowed =
+    urlPathname === "/log" || urlPathname.startsWith("/log/")
+      ? !!permissions.log
+      : !pageArea || can(permissions, pageArea, "read");
+  const auth = useAuth();
+  useTeamPresence(auth?.status === "authenticated");
 
   // A kiemelőszín a dokumentum gyökerén él, hogy a portálon renderelt
   // elemek (Sheet, Dialog, mobilmenü) is lássák.
@@ -130,7 +168,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="bg-sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-7 overflow-y-auto border-r px-3 py-5 md:flex">
         <Brand />
         <NavLinks />
-        <div className="mt-auto flex flex-col gap-2 border-t px-1 pt-4">
+        <div className="mt-auto flex flex-col gap-3 border-t px-1 pt-4">
+          <TeamOnline />
           <UserBadge />
           <div className="flex items-center justify-between gap-1">
             <span className="text-muted-foreground truncate text-xs">{crmConfig.brand.name}</span>
@@ -165,7 +204,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <PushDrawerTitle className="sr-only">{t("nav.menu")}</PushDrawerTitle>
                 <div className="mt-12 px-3">
                   <NavLinks onNavigate />
-                  <div className="mt-6 flex items-center justify-between gap-2 border-t pt-4">
+                  <div className="mt-6 border-t pt-4">
+                    <TeamOnline />
+                  </div>
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t pt-4">
                     <UserBadge />
                     <LogoutButton />
                   </div>

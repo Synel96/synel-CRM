@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect, Textarea } from "@/components/ui/input";
 import { formatDateTime, t } from "@/src/crm/i18n";
 import { useCan } from "@/src/crm/permissions";
+import { getApiClient } from "@/src/crm/remote";
 import { useCrm } from "@/src/crm/store";
 import type { ActivityKind, RelatedRef } from "@/src/crm/types";
 
@@ -27,11 +28,15 @@ export function ActivityLog({ related }: { related: RelatedRef }) {
         onSubmit={(e) => {
           e.preventDefault();
           if (!body.trim()) return;
+          const auth = getApiClient()?.getAuth();
+          const author =
+            auth?.status === "authenticated" ? auth.user.name || auth.user.username : "";
           store.create("activities", {
             kind,
             body: body.trim(),
             at: new Date().toISOString(),
             related,
+            ...(author ? { author } : {}),
           });
           setBody("");
         }}
@@ -74,7 +79,8 @@ export function ActivityLog({ related }: { related: RelatedRef }) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-muted-foreground text-xs">
-                    {t(`activity.${a.kind}`)} · {formatDateTime(a.at)}
+                    {t(`activity.${a.kind}`)}
+                    {a.author ? ` · ${a.author}` : ""} · {formatDateTime(a.at)}
                   </p>
                   <p className="text-sm break-words whitespace-pre-wrap">{a.body}</p>
                 </div>

@@ -1,5 +1,6 @@
 import { CopyIcon, MailPlusIcon, XIcon } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
+import { Avatar } from "./Avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -7,6 +8,7 @@ import { Input, Label, NativeSelect } from "@/components/ui/input";
 import { useAuth } from "./AuthGate";
 import { formatDate, formatDateTime, roleLabel, t } from "@/src/crm/i18n";
 import { usePermissions } from "@/src/crm/permissions";
+import { useTeam } from "@/src/crm/team";
 import {
   ApiError,
   getApiClient,
@@ -28,6 +30,11 @@ export function UsersCard() {
   const auth = useAuth();
   const me = auth?.status === "authenticated" ? auth.user.username : null;
   const id = useId();
+  const online = new Set(
+    useTeam()
+      .filter((m) => m.online)
+      .map((m) => m.id)
+  );
   const [data, setData] = useState<Data | null>(null);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("employee");
@@ -162,6 +169,11 @@ export function UsersCard() {
             const locked = self || u.owner;
             return (
               <li key={u.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5">
+                <Avatar
+                  name={u.name || u.username}
+                  src={u.avatar}
+                  online={self || u.online || online.has(u.id)}
+                />
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
                     <span className="truncate">{u.name || u.username}</span>
@@ -171,9 +183,11 @@ export function UsersCard() {
                   </p>
                   <p className="text-muted-foreground truncate text-xs">
                     {u.email || u.username} ·{" "}
-                    {u.lastLogin
-                      ? `${t("users.lastLogin")}: ${formatDateTime(u.lastLogin)}`
-                      : t("users.never")}
+                    {self || u.online || online.has(u.id)
+                      ? t("users.online")
+                      : u.lastLogin
+                        ? `${t("users.lastLogin")}: ${formatDateTime(u.lastLogin)}`
+                        : t("users.never")}
                   </p>
                 </div>
                 {locked ? (
@@ -184,7 +198,7 @@ export function UsersCard() {
                       aria-label={`${t("users.role")}: ${u.name || u.username}`}
                       value={u.role}
                       disabled={busy}
-                      className="h-8 w-44 text-sm"
+                      className="h-8 w-48 text-sm"
                       onChange={(e) =>
                         void run(() => api.updateUser(u.id, { role: e.target.value }))
                       }

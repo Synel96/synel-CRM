@@ -253,7 +253,7 @@ describe("createApiClient", () => {
       user: { name: "Kiss Anna" },
     });
 
-    await client.updateProfile("Nagy Anna");
+    await client.updateProfile({ name: "Nagy Anna" });
     expect(calls.at(-1)!.init.method).toBe("PATCH");
     expect(client.getAuth()).toMatchObject({ user: { name: "Nagy Anna" } });
 
@@ -269,6 +269,14 @@ describe("createApiClient", () => {
       "https://api.example.hu/crm-api/users/7/",
       "PATCH",
     ]);
+    await client.updateProfile({ avatar: "https://res.cloudinary.com/x/image/upload/a.jpg" });
+    expect(JSON.parse(calls.at(-1)!.init.body as string)).toEqual({
+      avatar: "https://res.cloudinary.com/x/image/upload/a.jpg",
+    });
+    await client.log({ before: 10, action: "comment", user: undefined });
+    expect(calls.at(-1)!.url).toBe("https://api.example.hu/crm-api/log/?before=10&action=comment");
+    await client.team();
+    expect(calls.at(-1)!.url).toBe("https://api.example.hu/crm-api/team/");
     await client.revokeInvite(3);
     expect([calls.at(-1)!.url, calls.at(-1)!.init.method]).toEqual([
       "https://api.example.hu/crm-api/users/invites/3/",
