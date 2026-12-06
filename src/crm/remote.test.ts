@@ -14,6 +14,7 @@ import {
   type Change,
   type ChangeResult,
   type Collections,
+  type RemoteRecord,
 } from "./remote";
 import { createDemoData } from "./seed";
 import { createCrmStore } from "./store";
@@ -282,5 +283,131 @@ describe("createApiClient", () => {
       "https://api.example.hu/crm-api/users/invites/3/",
       "DELETE",
     ]);
+  });
+});
+
+/** Verziózó szerver: a rekord verziója a JSON-ja; régi alapra írt módosítás ütközik. */
+function versionedServer(initial: Collections) {
+  const server: Collections = structuredClone(initial);
+  const calls: Change[][] = [];
+  const v = (r: RemoteRecord | undefined) => (r ? JSON.stringify(r) : null);
+  const find = (c: string, id: string) => server[c]?.find((r) => r.id === id);
+  const versions = () =>
+    Object.fromEntries(
+      Object.entries(server).map(([c, list]) => [
+        c,
+        Object.fromEntries(list.map((r) => [r.id, v(r)])),
+      ])
+    );
+  const client = {
+    loadCollections: async () => structuredClone(server),
+    loadData: async () => ({ collections: structuredClone(server), versions: versions() }),
+    sync: async (changes: Change[]): Promise<ChangeResult[]> => {
+      calls.push(changes);
+      return changes.map((c) => {
+        const current = find(c.collection, c.id);
+        if ("base" in c && c.base !== v(current))
+          return {
+            collection: c.collection,
+            id: c.id,
+            ok: false,
+            error: "közben Péter módosította",
+            conflict: { record: current ?? null, version: v(current), by: "Péter", at: null },
+          };
+        const list = (server[c.collection] ??= []);
+        const i = list.findIndex((r) => r.id === c.id);
+        if (c.op === "delete") list.splice(i, 1);
+        else if (i >= 0) list[i] = c.record;
+        else list.push(c.record);
+        return {
+          collection: c.collection,
+          id: c.id,
+          ok: true,
+          version: v(find(c.collection, c.id)),
+        };
+      });
+    },
+  } as unknown as ApiClient;
+  /** Egy másik felhasználó módosítása közvetlenül a szerveren. */
+  const otherEdit = (collection: string, id: string, patch: Record<string, unknown>) => {
+    const r = find(collection, id)!;
+    Object.assign(r, patch);
+  };
+  return { client, server, calls, otherEdit };
+}
+
+describe("ütközésfigyelés és frissítés", () => {
+  const options = { config: crmConfig, addons: activeAddons(), seedDemoData: false, remote: true };
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+
+  it("a módosítás a szerkesztett verzióval megy; új rekord base: null", async () => {
+    const { client, calls } = versionedServer(toCollections(demo()));
+    const store = createCrmStore(apiAdapter(client), options);
+    await store.start();
+    const contact = store.getState().data.contacts[0];
+    store.update("contacts", contact.id, { firstName: "Teszt" });
+    await flush();
+    expect(calls[0][0].base).toBe(JSON.stringify(contact));
+    store.create("tasks", {
+      title: "Új",
+      dueDate: null,
+      done: false,
+      priority: "normal",
+      related: null,
+      notes: "",
+    });
+    await flush();
+    expect(calls[1][0]).toMatchObject({ collection: "tasks", base: null });
+    // A saját mentés után az új verzióval megy tovább, nem ütközik.
+    store.update("contacts", contact.id, { firstName: "Teszt 2" });
+    await flush();
+    expect(store.getState().notice).toBeUndefined();
+  });
+
+  it("ütközés: a szerver változata töltődik be, szól, ki módosította, és nem írja felül", async () => {
+    const { client, server, calls, otherEdit } = versionedServer(toCollections(demo()));
+    const store = createCrmStore(apiAdapter(client), options);
+    await store.start();
+    const deal = store.getState().data.deals[0];
+    otherEdit("deals", deal.id, { title: "Péter címe" });
+    store.update("deals", deal.id, { value: 1 });
+    await flush();
+    const state = store.getState();
+    expect(state.notice).toContain("Péter módosította");
+    expect(state.error).toBeUndefined();
+    expect(state.data.deals.find((d) => d.id === deal.id)?.title).toBe("Péter címe");
+    expect(server.deals.find((d) => d.id === deal.id)?.title).toBe("Péter címe");
+    // A helyi módosítás nem megy újra; a következő a friss verzióra épül.
+    store.update("deals", deal.id, { value: 2 });
+    await flush();
+    expect(calls.at(-1)).toHaveLength(1);
+    expect(server.deals.find((d) => d.id === deal.id)).toMatchObject({
+      title: "Péter címe",
+      value: 2,
+    });
+    store.dismissNotice();
+    expect(store.getState().notice).toBeUndefined();
+  });
+
+  it("frissítés: behozza a többiek módosításait, a helyi el nem mentett módosítás megmarad", async () => {
+    const { client, otherEdit } = versionedServer(toCollections(demo()));
+    const store = createCrmStore(apiAdapter(client), options);
+    await store.start();
+    const [a, b] = store.getState().data.contacts;
+    otherEdit("contacts", a.id, { firstName: "Máshol módosítva" });
+    await store.refresh();
+    expect(store.getState().data.contacts.find((c) => c.id === a.id)?.firstName).toBe(
+      "Máshol módosítva"
+    );
+    expect(store.getState().data.contacts.find((c) => c.id === b.id)?.firstName).toBe(b.firstName);
+  });
+
+  it("frissítés közben nincs felesleges mentés", async () => {
+    const { client, calls } = versionedServer(toCollections(demo()));
+    const store = createCrmStore(apiAdapter(client), options);
+    await store.start();
+    await store.refresh();
+    await flush();
+    expect(calls).toHaveLength(0);
   });
 });

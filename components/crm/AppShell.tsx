@@ -22,7 +22,7 @@ import { t } from "@/src/crm/i18n";
 import { buildNav } from "@/src/crm/nav";
 import { can, PageAreaContext, pathArea, usePermissions } from "@/src/crm/permissions";
 import { getApiClient } from "@/src/crm/remote";
-import { useCrm } from "@/src/crm/store";
+import { useAutoRefresh, useCrm } from "@/src/crm/store";
 import { othersOnline, useTeam, useTeamPresence } from "@/src/crm/team";
 
 function NavLinks({ onNavigate }: { onNavigate?: boolean }) {
@@ -142,7 +142,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     setMenuPathname(urlPathname);
     setMenuOpen(false);
   }
-  const { error, store } = useCrm();
+  const { error, notice, store } = useCrm();
   const permissions = usePermissions();
   const pageArea = pathArea(urlPathname, activeAddons());
   const allowed =
@@ -151,6 +151,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       : !pageArea || can(permissions, pageArea, "read");
   const auth = useAuth();
   useTeamPresence(auth?.status === "authenticated");
+  useAutoRefresh(auth?.status === "authenticated");
 
   // A kiemelőszín a dokumentum gyökerén él, hogy a portálon renderelt
   // elemek (Sheet, Dialog, mobilmenü) is lássák.
@@ -218,6 +219,21 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         <PushDrawerBody open={menuOpen} className="flex flex-1 flex-col">
+          {notice && (
+            <div
+              role="status"
+              className="flex items-start justify-between gap-3 bg-amber-500/15 px-4 py-2 text-sm text-amber-800 dark:text-amber-200"
+            >
+              <span>{notice}</span>
+              <button
+                type="button"
+                onClick={() => store.dismissNotice()}
+                className="shrink-0 underline-offset-2 hover:underline"
+              >
+                {t("common.dismiss")}
+              </button>
+            </div>
+          )}
           {error && (
             <div role="alert" className="bg-destructive/10 text-destructive px-4 py-2 text-sm">
               {store.remote ? `${t("common.saveErrorRemote")} ${error}` : t("common.saveError")}
