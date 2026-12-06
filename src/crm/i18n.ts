@@ -31,6 +31,51 @@ const hu = {
   "push.iosInstall":
     "iPhone / iPad: előbb tedd a CRM-et a főképernyőre (Safari: Megosztás → „Főképernyőhöz adás”), és onnan megnyitva kapcsold be. iOS 16.4 vagy újabb kell hozzá.",
   "push.unsupported": "Ez a böngésző nem tud push értesítést fogadni.",
+  "role.admin": "Adminisztrátor",
+  "role.manager": "Üzletvezető",
+  "role.employee": "Alkalmazott",
+  "role.editor": "Tartalomszerkesztő",
+  "users.noAccess":
+    "Ehhez az oldalhoz nincs jogosultságod. Ha szükséged van rá, kérd az adminisztrátort.",
+  "users.profile": "Profilom",
+  "users.profileHint": "A neved a CRM-ben ezzel jelenik meg.",
+  "users.name": "Név",
+  "users.username": "Felhasználónév",
+  "users.role": "Szerepkör",
+  "users.save": "Mentés",
+  "users.saved": "Elmentve.",
+  "users.title": "Felhasználók",
+  "users.hint":
+    "Regisztráció nincs: új felhasználót e-mailben küldött meghívóval adhatsz hozzá. A link 7 napig érvényes, egyszer használható.",
+  "users.inviteEmail": "E-mail-cím",
+  "users.invite": "Meghívó küldése",
+  "users.inviteSent": "Meghívó elküldve.",
+  "users.inviteNotSent":
+    "Az e-mailt nem sikerült elküldeni. Ezt a linket küldd el neki máshogy (7 napig érvényes):",
+  "users.copy": "Link másolása",
+  "users.copied": "Másolva",
+  "users.pending": "Függő meghívók",
+  "users.expires": "lejár",
+  "users.revoke": "Visszavonás",
+  "users.you": "te",
+  "users.owner": "tulajdonos",
+  "users.inactive": "kikapcsolva",
+  "users.deactivate": "Hozzáférés kikapcsolása",
+  "users.activate": "Hozzáférés visszakapcsolása",
+  "users.confirmDeactivate":
+    "Kikapcsolod a hozzáférését? Utána nem tud bejelentkezni, amíg vissza nem kapcsolod.",
+  "users.lastLogin": "Utoljára belépett",
+  "users.never": "még nem lépett be",
+  "users.error": "Nem sikerült. Próbáld újra.",
+  "users.inviteTitle": "Meghívó",
+  "users.inviteFor": "Meghívó ehhez a címhez:",
+  "users.inviteInvalid":
+    "Ez a meghívó lejárt, visszavonták, vagy már felhasználták. Kérj új meghívót az adminisztrátortól.",
+  "users.inviteLocal": "Meghívóval csak szerverrel futó CRM-be lehet belépni.",
+  "users.passwordAgain": "Jelszó még egyszer",
+  "users.passwordMismatch": "A két jelszó nem egyezik.",
+  "users.signInHint": "Bejelentkezéskor a felhasználóneved az e-mail-címed lesz.",
+  "users.createAccount": "Fiók létrehozása",
   "nav.menu": "Menü",
   "group.business": "Üzlet",
   "group.content": "Tartalomkezelés",
@@ -330,6 +375,50 @@ const en: Record<MessageKey, string> = {
   "push.unsupported": "This browser can't receive push notifications.",
   "pwa.unavailable":
     "If there is no button: install it from the browser menu (e.g. Chrome: ⋮ → “Install”).",
+  "role.admin": "Administrator",
+  "role.manager": "Manager",
+  "role.employee": "Employee",
+  "role.editor": "Content editor",
+  "users.noAccess": "You don't have access to this page. Ask an administrator if you need it.",
+  "users.profile": "My profile",
+  "users.profileHint": "This is how your name appears in the CRM.",
+  "users.name": "Name",
+  "users.username": "Username",
+  "users.role": "Role",
+  "users.save": "Save",
+  "users.saved": "Saved.",
+  "users.title": "Users",
+  "users.hint":
+    "There is no sign-up: add people with an e-mail invitation. The link is valid for 7 days and works once.",
+  "users.inviteEmail": "E-mail address",
+  "users.invite": "Send invitation",
+  "users.inviteSent": "Invitation sent.",
+  "users.inviteNotSent":
+    "The e-mail could not be sent. Send them this link another way (valid for 7 days):",
+  "users.copy": "Copy link",
+  "users.copied": "Copied",
+  "users.pending": "Pending invitations",
+  "users.expires": "expires",
+  "users.revoke": "Withdraw",
+  "users.you": "you",
+  "users.owner": "owner",
+  "users.inactive": "switched off",
+  "users.deactivate": "Switch off access",
+  "users.activate": "Switch access back on",
+  "users.confirmDeactivate":
+    "Switch off their access? They can't sign in until you switch it back on.",
+  "users.lastLogin": "Last signed in",
+  "users.never": "never signed in",
+  "users.error": "That didn't work. Please try again.",
+  "users.inviteTitle": "Invitation",
+  "users.inviteFor": "Invitation for:",
+  "users.inviteInvalid":
+    "This invitation has expired, been withdrawn or already used. Ask an administrator for a new one.",
+  "users.inviteLocal": "Invitations only work with a CRM that runs with a server.",
+  "users.passwordAgain": "Password again",
+  "users.passwordMismatch": "The passwords don't match.",
+  "users.signInHint": "You will sign in with your e-mail address as username.",
+  "users.createAccount": "Create account",
   "nav.menu": "Menu",
   "group.business": "Business",
   "group.content": "Content",
@@ -590,6 +679,18 @@ const en: Record<MessageKey, string> = {
 const dictionaries = { hu, en } as const;
 
 const dict: Record<MessageKey, string> = dictionaries[crmConfig.locale];
+
+const ROLE_KEYS: Record<string, MessageKey> = {
+  admin: "role.admin",
+  manager: "role.manager",
+  employee: "role.employee",
+  editor: "role.editor",
+};
+
+/** Szerepkör neve: a standard szerepeké fordítva, egyébként a backend neve vagy az azonosító. */
+export function roleLabel(role: string, fallback?: string): string {
+  return ROLE_KEYS[role] ? dict[ROLE_KEYS[role]] : (fallback ?? role);
+}
 
 /** A config `labels` mezője felülírja a menüpontok alapértelmezett nevét. */
 export function t(key: MessageKey): string {

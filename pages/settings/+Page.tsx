@@ -7,6 +7,9 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { CrmPage } from "@/components/crm/Page";
 import { InstallCard } from "@/components/crm/InstallCard";
 import { NotificationsCard } from "@/components/crm/NotificationsCard";
+import { ProfileCard } from "@/components/crm/ProfileCard";
+import { UsersCard } from "@/components/crm/UsersCard";
+import { usePermissions } from "@/src/crm/permissions";
 import { activeAddons } from "@/src/crm/addon-registry";
 import { industryOf } from "@/src/crm/industries";
 import { getImageUploader } from "@/src/crm/media";
@@ -27,6 +30,8 @@ export default function Page() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const c = crmConfig;
+  // Konfiguráció és adatexport csak annak, akinek van exportjoga (admin, üzletvezető).
+  const full = usePermissions().export;
 
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -59,7 +64,11 @@ export default function Page() {
   return (
     <CrmPage title={t("nav.settings")}>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
+        <ProfileCard />
+
+        <UsersCard />
+
+        <Card className={full ? undefined : "hidden"}>
           <CardTitle>{t("settings.config")}</CardTitle>
           <p className="text-muted-foreground text-xs">{t("settings.configHint")}</p>
           <dl className="divide-y">
@@ -141,7 +150,7 @@ export default function Page() {
 
         <NotificationsCard />
 
-        <Card>
+        <Card className={full ? undefined : "hidden"}>
           <CardTitle>{t("settings.data")}</CardTitle>
           <p className="text-muted-foreground text-xs">
             {t(store.remote ? "settings.dataHintRemote" : "settings.dataHint")}

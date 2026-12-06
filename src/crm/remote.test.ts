@@ -108,6 +108,19 @@ describe("apiAdapter + store", () => {
     expect(calls[1][0]).toMatchObject({ collection: "contacts", id: next.contacts[0].id });
   });
 
+  it("jogosultság nélküli módosítás el sem indul", async () => {
+    const { client, calls } = fakeClient(toCollections(demo()));
+    const adapter = apiAdapter(client, (c) => c.op !== "delete" && c.collection === "contacts");
+    const loaded = (await adapter.load())!;
+    const next = structuredClone(loaded);
+    next.contacts[0].firstName = "Új";
+    next.companies = next.companies.slice(1);
+    next.deals[0].title = "Más";
+    await adapter.save(next);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].map((c) => `${c.op} ${c.collection}`)).toEqual(["upsert contacts"]);
+  });
+
   it("backendes módban a teljes törlés és csere tiltott", async () => {
     const { client } = fakeClient(toCollections(demo()));
     const store = createCrmStore(apiAdapter(client), options);
@@ -200,5 +213,66 @@ describe("createApiClient", () => {
     });
     expect(await client.pushTest()).toBe(2);
     expect(calls.at(-1)!.url).toBe("https://api.example.hu/crm-api/push/test/");
+  });
+
+  it("felhasználók: profil, lista, meghívás, szerepkör, meghívó elfogadása", async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const me = (name: string) => ({
+      authenticated: true,
+      user: { username: "anna@example.hu", name, permissions: { role: "employee" } },
+      csrfToken: "t",
+    });
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      const method = init.method ?? "GET";
+      if (url.endsWith("/auth/me/") && method === "PATCH")
+        return json(200, me(JSON.parse(init.body as string).name));
+      if (url.endsWith("/auth/me/")) return json(200, { authenticated: false, csrfToken: "t" });
+      if (url.includes("/invite/tok") && method === "GET")
+        return json(200, {
+          valid: true,
+          email: "anna@example.hu",
+          role: "employee",
+          roleLabel: "Alkalmazott",
+        });
+      if (url.includes("/invite/tok")) return json(201, me("Kiss Anna"));
+      if (url.endsWith("/users/")) return json(200, { users: [], invites: [], roles: [] });
+      return json(201, { ok: true, link: "https://x/invite?token=1", emailSent: true });
+    }) as typeof fetch;
+    const client = createApiClient("https://api.example.hu", fetchImpl);
+
+    expect(await client.inviteInfo("tok")).toMatchObject({ valid: true, roleLabel: "Alkalmazott" });
+    await client.acceptInvite("tok", "Kiss Anna", "jelszo");
+    expect(JSON.parse(calls.at(-1)!.init.body as string)).toEqual({
+      name: "Kiss Anna",
+      password: "jelszo",
+    });
+    expect((calls.at(-1)!.init.headers as Record<string, string>)["X-CSRFToken"]).toBe("t");
+    expect(client.getAuth()).toMatchObject({
+      status: "authenticated",
+      user: { name: "Kiss Anna" },
+    });
+
+    await client.updateProfile("Nagy Anna");
+    expect(calls.at(-1)!.init.method).toBe("PATCH");
+    expect(client.getAuth()).toMatchObject({ user: { name: "Nagy Anna" } });
+
+    expect(await client.listUsers()).toEqual({ users: [], invites: [], roles: [] });
+    await client.invite("uj@example.hu", "manager");
+    expect(calls.at(-1)!.url).toBe("https://api.example.hu/crm-api/users/invite/");
+    expect(JSON.parse(calls.at(-1)!.init.body as string)).toEqual({
+      email: "uj@example.hu",
+      role: "manager",
+    });
+    await client.updateUser(7, { active: false });
+    expect([calls.at(-1)!.url, calls.at(-1)!.init.method]).toEqual([
+      "https://api.example.hu/crm-api/users/7/",
+      "PATCH",
+    ]);
+    await client.revokeInvite(3);
+    expect([calls.at(-1)!.url, calls.at(-1)!.init.method]).toEqual([
+      "https://api.example.hu/crm-api/users/invites/3/",
+      "DELETE",
+    ]);
   });
 });

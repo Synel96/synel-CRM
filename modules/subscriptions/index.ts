@@ -32,6 +32,7 @@ import { ADDON_ID, type SubscriptionsData } from "./types";
 export default defineAddon<SubscriptionsData>({
   id: ADDON_ID,
   name: st("plural"),
+  area: "finance",
   group: "business",
   nav: () => [
     {

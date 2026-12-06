@@ -14,6 +14,7 @@ import { Documents, folderOf } from "@/components/crm/billing/Documents";
 import { MarkdownEditor } from "@/components/crm/MarkdownEditor";
 import { accentButton } from "@/components/crm/Page";
 import { t } from "@/src/crm/i18n";
+import { useCan } from "@/src/crm/permissions";
 import { contactName } from "@/src/crm/operations";
 import type { CrmData, Id } from "@/src/crm/types";
 import { dt } from "../i18n";
@@ -342,6 +343,7 @@ function EditDocument({
   onDirty: (dirty: boolean) => void;
 }) {
   const { data, docs, update } = useDocuments();
+  const canDelete = useCan("delete");
   const [draft, setDraft] = useState(doc);
   const [base, setBase] = useState(doc);
   const [tab, setTab] = useState<Tab>("fill");
@@ -444,17 +446,21 @@ function EditDocument({
       {tab === "preview" && <DocumentPreview html={html} title={draft.name} />}
 
       <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
-        <Button
-          variant="ghost"
-          className="text-destructive mr-auto"
-          onClick={() => {
-            if (!window.confirm(dt("confirmDelete"))) return;
-            update((d) => removeDocument(d, doc.id));
-            onClose();
-          }}
-        >
-          <Trash2Icon /> {t("common.delete")}
-        </Button>
+        {canDelete ? (
+          <Button
+            variant="ghost"
+            className="text-destructive mr-auto"
+            onClick={() => {
+              if (!window.confirm(dt("confirmDelete"))) return;
+              update((d) => removeDocument(d, doc.id));
+              onClose();
+            }}
+          >
+            <Trash2Icon /> {t("common.delete")}
+          </Button>
+        ) : (
+          <span className="mr-auto" />
+        )}
         <span className="text-muted-foreground text-xs" aria-live="polite">
           {dirty ? dt("unsaved") : dt("saved")}
         </span>

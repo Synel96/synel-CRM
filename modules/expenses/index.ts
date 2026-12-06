@@ -25,6 +25,7 @@ import { ADDON_ID, type ExpensesData } from "./types";
 export default defineAddon<ExpensesData>({
   id: ADDON_ID,
   name: xt("nav.expenses"),
+  area: "finance",
   group: "business",
   nav: () => [{ id: "expenses", href: "/expenses", label: xt("nav.expenses"), icon: ReceiptIcon }],
   emptyData: emptyExpenses,

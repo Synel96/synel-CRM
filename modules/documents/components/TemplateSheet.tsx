@@ -12,6 +12,7 @@ import {
 import { MarkdownEditor } from "@/components/crm/MarkdownEditor";
 import { accentButton } from "@/components/crm/Page";
 import { t } from "@/src/crm/i18n";
+import { useCan } from "@/src/crm/permissions";
 import type { Id } from "@/src/crm/types";
 import { dt } from "../i18n";
 import { allTemplates, removeTemplate, saveTemplate, type TemplateInput } from "../logic";
@@ -62,6 +63,7 @@ function TemplateEditor({
   onDuplicate: (from: TemplateInput) => void;
   onDirty: (dirty: boolean) => void;
 }) {
+  const canDelete = useCan("delete");
   const { data, docs, update } = useDocuments();
   const [draft, setDraft] = useState(initial);
   const [tab, setTab] = useState<Tab>("text");
@@ -143,7 +145,7 @@ function TemplateEditor({
       {tab === "preview" && <DocumentPreview html={html} title={draft.name} />}
 
       <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
-        {id && (!builtIn || modified) && (
+        {id && canDelete && (!builtIn || modified) && (
           <Button
             variant="ghost"
             className="text-destructive mr-auto"
