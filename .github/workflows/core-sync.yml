@@ -1,0 +1,94 @@
+# A „gyári” CRM (synel-CRM) frissítéseinek automatikus behúzása az ügyfélrepókba.
+# A synel-CRM-ből klónozott minden repó megkapja ezt a fájlt; magában a
+# synel-CRM-ben nem fut. Óránként megnézi, van-e új frissítés: ha van, behúzza,
+# lefuttatja a teljes ellenőrzést, és ha minden zöld, a main ágra pusholja
+# (a Vercel élesíti). Ütközésnél vagy hibánál nem élesít semmit, hanem issue-t
+# nyit. Kézzel is indítható: Actions → „Mag frissítése” → Run workflow.
+name: Mag frissítése
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: core-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository != 'Synel96/synel-CRM'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: A mag frissítéseinek behúzása
+        id: sync
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash scripts/core-sync.sh
+
+      - uses: actions/setup-node@v4
+        if: steps.sync.outputs.result == 'merged'
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+
+      - name: Ellenőrzés (mint a CI)
+        if: steps.sync.outputs.result == 'merged'
+        run: npm ci && npm run check
+
+      - name: Élesítés
+        if: steps.sync.outputs.result == 'merged'
+        run: git push origin HEAD:main
+
+      - name: A korábbi „kézzel kell behúzni” issue lezárása
+        if: success() && steps.sync.outputs.result != 'conflict'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="A mag (synel-CRM) frissítését kézzel kell behúzni"
+          for n in $(gh api "repos/${{ github.repository }}/issues?state=open&per_page=100" \
+            --jq ".[] | select(.title == \"$title\") | .number"); do
+            gh api "repos/${{ github.repository }}/issues/$n/comments" -f body="Rendben: a mag frissítései be vannak húzva." > /dev/null
+            gh api -X PATCH "repos/${{ github.repository }}/issues/$n" -f state=closed > /dev/null
+          done
+
+      - name: Issue, ha kézzel kell behúzni
+        if: failure() || steps.sync.outputs.result == 'conflict'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ steps.sync.outputs.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="A mag (synel-CRM) frissítését kézzel kell behúzni"
+          if [ "$RESULT" = "conflict" ]; then
+            why="A behúzás ütközik az ügyfélrepó változásaival."
+          else
+            why="A behúzott frissítéssel nem ment át az ellenőrzés (vagy a push nem sikerült)."
+          fi
+          body="$why Élesítés nem történt, a main ág változatlan.
+
+          Futás: $RUN_URL
+
+          Kézzel (a README „Frissítések behúzása” része szerint):
+          \`\`\`sh
+          git fetch upstream && git merge upstream/main
+          npm install && npm run check
+          git push
+          \`\`\`"
+          existing=$(gh api "repos/${{ github.repository }}/issues?state=open&per_page=100" \
+            --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          if [ -n "$existing" ]; then
+            gh api "repos/${{ github.repository }}/issues/$existing/comments" -f body="$body" > /dev/null
+          else
+            gh api "repos/${{ github.repository }}/issues" -f title="$title" -f body="$body" > /dev/null
+          fi
