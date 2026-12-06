@@ -24,6 +24,8 @@ export type Permissions = {
   areas: Record<Area, Level>;
   export: boolean;
   users: boolean;
+  /** Láthatja-e a naplót (régi backendnél hiányzik: nem). */
+  log?: boolean;
 };
 
 /** Böngészős tárolásnál, és ha a backend nem küld jogosultságot: minden szabad. */
@@ -32,6 +34,7 @@ export const FULL_ACCESS: Permissions = {
   areas: { business: "full", finance: "full", content: "full" },
   export: true,
   users: true,
+  log: true,
 };
 
 export const STANDARD_ROLES = ["admin", "manager", "employee", "editor"] as const;

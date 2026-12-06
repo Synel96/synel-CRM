@@ -4,6 +4,7 @@ import crmConfig from "@/crm.config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ActivityLog } from "@/components/crm/ActivityLog";
 import { EntitySheet, type SheetTarget } from "@/components/crm/EntitySheet";
 import { useUrlTarget } from "@/components/crm/useUrlTarget";
 
@@ -134,7 +135,9 @@ export default function Page() {
         target={target}
         onClose={() => setTarget(null)}
         title={(task) => task?.title ?? `${t("common.new")}: ${t("nav.tasks").toLowerCase()}`}
-      />
+      >
+        {(task) => <ActivityLog related={{ type: "task", id: task.id }} />}
+      </EntitySheet>
     </CrmPage>
   );
 }

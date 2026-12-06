@@ -49,6 +49,7 @@ const RELATED_TYPE: Partial<Record<Collection, RelatedRef["type"]>> = {
   contacts: "contact",
   companies: "company",
   deals: "deal",
+  tasks: "task",
 };
 
 /**

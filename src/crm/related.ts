@@ -15,6 +15,8 @@ export function relatedLabel(data: CrmData, ref: RelatedRef | null): string {
       return data.companies.find((x) => x.id === ref.id)?.name ?? "";
     case "deal":
       return data.deals.find((x) => x.id === ref.id)?.title ?? "";
+    case "task":
+      return data.tasks.find((x) => x.id === ref.id)?.title ?? "";
   }
   for (const addon of activeAddons()) {
     const label = addon.relatedLabel?.(data.addons[addon.id], ref);
@@ -27,6 +29,7 @@ const CORE_PAGES: Record<string, string> = {
   contact: "/contacts",
   company: "/companies",
   deal: "/deals",
+  task: "/tasks",
 };
 
 /** Link a hivatkozott rekord szerkesztőjére (mag vagy bővítmény); ha nincs, undefined. */

@@ -9,6 +9,7 @@ import {
   Building2Icon,
   ChartColumnIcon,
   CheckSquareIcon,
+  HistoryIcon,
   LayoutDashboardIcon,
   SettingsIcon,
   UsersIcon,
@@ -31,7 +32,9 @@ const ORDER: NavSectionId[] = ["top", "business", "content", "system"];
 export function buildNav(
   config: CrmConfig,
   addons: CrmAddon[],
-  permissions: Permissions = FULL_ACCESS
+  permissions: Permissions = FULL_ACCESS,
+  /** Backendes mód: a Napló csak ott létezik. */
+  remote = false
 ): NavSection[] {
   const m = can(permissions, "business", "read")
     ? config.modules
@@ -60,7 +63,12 @@ export function buildNav(
         : []),
     ],
     content: [],
-    system: [{ id: "settings", href: "/settings", label: t("nav.settings"), icon: SettingsIcon }],
+    system: [
+      ...(remote && permissions.log
+        ? [{ id: "log", href: "/log", label: t("nav.log"), icon: HistoryIcon }]
+        : []),
+      { id: "settings", href: "/settings", label: t("nav.settings"), icon: SettingsIcon },
+    ],
   };
 
   for (const addon of addons) {

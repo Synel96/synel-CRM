@@ -12,9 +12,12 @@
  *   POST {api}/crm-api/sync/         { changes: Change[] } → { results: Result[] }
  *
  * Opcionális (felhasználók és szerepkörök, lásd README):
- *   PATCH {api}/crm-api/auth/me/  { name }   GET {api}/crm-api/users/
+ *   PATCH {api}/crm-api/auth/me/  { name?, avatar? }   GET {api}/crm-api/users/
  *   POST {api}/crm-api/users/invite/   DELETE {api}/crm-api/users/invites/<id>/
  *   PATCH {api}/crm-api/users/<id>/    GET/POST {api}/crm-api/invite/<token>/
+ *
+ * Opcionális (ki van bent, napló, lásd README):
+ *   GET {api}/crm-api/team/   GET {api}/crm-api/log/
  *
  * Opcionális (push értesítések, lásd README):
  *   GET/POST/DELETE {api}/crm-api/push/   POST {api}/crm-api/push/test/
@@ -142,9 +145,12 @@ export function applyResults(snap: Snapshot, changes: Change[], results: ChangeR
 // ─── HTTP + bejelentkezés ────────────────────────────────────────────────
 
 export type AuthUser = {
+  id?: number;
   username: string;
   name: string;
   email?: string;
+  /** Profilkép URL-je ("" vagy hiányzik: monogram). */
+  avatar?: string;
   /** A backend adja; ha nincs, minden szabad (régi backend). */
   permissions?: Permissions;
 };
@@ -160,6 +166,42 @@ export type CrmUser = {
   /** A rendszer tulajdonosa: nem módosítható. */
   owner: boolean;
   lastLogin: string | null;
+  avatar?: string;
+  online?: boolean;
+};
+/** A csapat egy tagja: ki van most bent a CRM-ben. */
+export type TeamMember = {
+  id: number;
+  name: string;
+  avatar: string;
+  online: boolean;
+  lastSeen: string | null;
+  me: boolean;
+};
+export type LogAction = "create" | "update" | "delete" | "comment" | "login";
+/** A napló egy sora: ki, mikor, mit csinált. */
+export type LogEntry = {
+  id: number;
+  at: string;
+  user: { id: number; name: string; avatar: string } | null;
+  /** A név a bejegyzés idején (törölt felhasználónál is megmarad). */
+  userName: string;
+  action: LogAction;
+  collection: string;
+  recordId: string;
+  /** A rekord címe a bejegyzés idején. */
+  title: string;
+  /** Módosításnál a megváltozott mezők kulcsai (egyedi mező: "custom.<kulcs>"). */
+  fields: string[];
+  /** Tevékenységnél (megjegyzés, hívás …): fajta, kivonat, melyik rekordhoz. */
+  detail: { kind?: string; excerpt?: string; related?: { type: string; id: string } };
+};
+export type LogQuery = {
+  before?: number;
+  user?: number;
+  collection?: string;
+  action?: LogAction;
+  limit?: number;
 };
 export type CrmInvite = { id: number; email: string; role: string; expiresAt: string };
 export type RoleOption = { id: string; label: string };
@@ -277,13 +319,23 @@ export function createApiClient(baseUrl: string, fetchImpl: typeof fetch = (...a
         method: "POST",
         body: { folder, kind },
       }),
-    /** A bejelentkezett felhasználó a saját nevét módosítja. */
-    async updateProfile(name: string) {
+    /** A bejelentkezett felhasználó a saját nevét és/vagy profilképét módosítja. */
+    async updateProfile(patch: { name?: string; avatar?: string }) {
       setAuth(
         fromSession(
-          await request<SessionResponse>("/crm-api/auth/me/", { method: "PATCH", body: { name } })
+          await request<SessionResponse>("/crm-api/auth/me/", { method: "PATCH", body: patch })
         )
       );
+    },
+    /** A csapat: ki van most bent (a hívás egyben jelzi, hogy én bent vagyok). */
+    team: () => request<{ users: TeamMember[] }>("/crm-api/team/").then((r) => r.users ?? []),
+    /** A napló, a legújabb bejegyzéssel kezdve. */
+    log: (query: LogQuery = {}) => {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(query))
+        if (value !== undefined && value !== "") params.set(key, String(value));
+      const qs = params.toString();
+      return request<{ entries: LogEntry[]; more: boolean }>(`/crm-api/log/${qs ? `?${qs}` : ""}`);
     },
     listUsers: () =>
       request<{ users: CrmUser[]; invites: CrmInvite[]; roles: RoleOption[] }>("/crm-api/users/"),

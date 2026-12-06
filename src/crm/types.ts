@@ -46,7 +46,7 @@ export interface Deal extends BaseRecord {
 
 export type TaskPriority = "low" | "normal" | "high";
 
-export type CoreRelatedType = "contact" | "company" | "deal";
+export type CoreRelatedType = "contact" | "company" | "deal" | "task";
 
 /** Bővítmények saját típust is használhatnak (pl. "property"). */
 export type RelatedRef = { type: CoreRelatedType | (string & {}); id: Id };
@@ -67,6 +67,8 @@ export interface Activity extends BaseRecord {
   body: string;
   at: string; // ISO
   related: RelatedRef;
+  /** Ki írta (backendes módban a bejelentkezett felhasználó neve). */
+  author?: string;
 }
 
 export interface CrmData {

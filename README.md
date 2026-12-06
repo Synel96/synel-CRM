@@ -501,8 +501,25 @@ A backend szerződése:
 | `GET /crm-api/invite/<token>/`        | nyilvános: `{ valid, email, role, roleLabel }`                                                  |
 | `POST /crm-api/invite/<token>/`       | nyilvános, CSRF-fel: `{ name, password }` → fiók létrehozása, bejelentkeztetés, munkamenet-adat |
 
+Profilkép, „ki van bent” és napló (szintén backendes módban):
+
+| Végpont                   | Leírás                                                                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /crm-api/auth/me/` | `{ avatar }`: a feltöltött profilkép URL-je (`""`: eltávolítás); a `user` mezőben `avatar`                                         |
+| `GET /crm-api/team/`      | `{ users: [{ id, name, avatar, online, lastSeen, me }] }`; a CRM percenként hívja, amíg látható, ez jelzi, hogy a hívó bent van    |
+| `GET /crm-api/log/`       | csak `permissions.log` esetén: `{ entries, more }`, a legújabbal kezdve; szűrők: `before`, `user`, `collection`, `action`, `limit` |
+
+A naplót az admin és az üzletvezető látja (`permissions.log`). A napló egy sora: `{ id, at, user: { id, name, avatar } | null, userName,
+action, collection, recordId, title, fields, detail }`, ahol az `action`
+`create`, `update`, `delete`, `comment` (új tevékenység, pl. megjegyzés egy
+feladathoz) vagy `login`. Módosításnál a `fields` a megváltozott mezők
+kulcsai (egyedi mező: `custom.<kulcs>`), tevékenységnél a `detail`
+`{ kind, excerpt, related }`. A backend a mentéskor (sync) írja, és ugyanannak
+a felhasználónak ugyanarra a rekordra vonatkozó, rövid időn belüli
+módosításait egy sorba vonja.
+
 A `permissions` formátuma:
-`{ role, areas: { business, finance, content }, export, users }`, ahol egy
+`{ role, areas: { business, finance, content }, export, users, log }`, ahol egy
 terület szintje `"none"`, `"edit"` (törlés nélkül) vagy `"full"`. Ha a backend
 nem küld `permissions` mezőt (régebbi backend), a felhasználó teljes
 hozzáférést kap, ahogy eddig.
