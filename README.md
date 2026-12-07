@@ -403,6 +403,10 @@ védi, nem az, hogy a cím nem kereshető.
 
 ### Backend bekötése (bejelentkezés + szerveres tárolás)
 
+> **Kész backend:** a `backend/` mappában egy telepíthető Django-alkalmazás
+> (`synel_crm`) valósítja meg az alábbi szerződést – telepítés és beállítás:
+> [`backend/README.md`](backend/README.md).
+
 Alapból az adatok a böngésző `localStorage`-ában vannak (demóhoz jó). Ha a
 **`VITE_API_URL`** be van állítva, a CRM egy API-n keresztül tárol, és
 bejelentkezést kér (`components/crm/AuthGate.tsx`, `src/crm/remote.ts`):
@@ -469,8 +473,8 @@ kulccsal aláírva. Az üzenet JSON: `{ title, body, url, tag }`, például új
 ajánlatkérésnél `{ "title": "Új ajánlatkérés", "body": "Kiss Anna · Weboldal",
 "url": "/deals?id=<azonosító>" }`. A push szolgáltató 404-es vagy 410-es
 válaszánál a feliratkozást törölni kell. Kész megvalósítás Djangóban: a
-Synelweb backend `crm/push.py` fájlja (a kulcspárt első használatkor maga
-generálja és tárolja).
+`backend/synel_crm/push.py` (a kulcspárt első használatkor maga generálja és
+tárolja).
 
 ### Felhasználók és szerepkörök (backendes mód)
 

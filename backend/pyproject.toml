@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "synel-crm-backend"
+description = "Synel CRM backend: Django app for the CRM's API (data, sync, users, log, push)."
+readme = "README.md"
+requires-python = ">=3.11"
+dynamic = ["version"]
+dependencies = [
+  "Django>=4.2,<5.0",
+  "djangorestframework>=3.14",
+  "cloudinary>=1.36",
+  "cryptography>=41",
+  "pywebpush>=1.14",
+]
+
+[project.optional-dependencies]
+test = ["psycopg2-binary>=2.9", "dj-database-url>=2.1"]
+
+[tool.setuptools.dynamic]
+version = { attr = "synel_crm.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["synel_crm*"]
