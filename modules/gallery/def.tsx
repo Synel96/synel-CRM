@@ -6,7 +6,7 @@
 import { ImagesIcon } from "lucide-react";
 import crmConfig from "@/crm.config";
 import { Badge } from "@/components/ui/badge";
-import { contentOptions } from "@/src/crm/content/fields";
+import { contentOptions, seedContentOptions } from "@/src/crm/content/fields";
 import type { ContentItem } from "@/src/crm/content/logic";
 import type { ContentTypeDef } from "@/src/crm/content/types";
 import { formatDate } from "@/src/crm/i18n";
@@ -153,7 +153,7 @@ export const galleryDef: ContentTypeDef = {
     ];
   },
   seed: (core) => {
-    const projects = contentOptions(core, "projects");
+    const projects = seedContentOptions(core, "projects");
     return hu
       ? [
           {

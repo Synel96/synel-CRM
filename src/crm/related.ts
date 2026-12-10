@@ -25,6 +25,12 @@ export function relatedLabel(data: CrmData, ref: RelatedRef | null): string {
   return "";
 }
 
+const MODULE_OF: Record<string, keyof typeof crmConfig.modules> = {
+  company: "companies",
+  deal: "deals",
+  task: "tasks",
+};
+
 const CORE_PAGES: Record<string, string> = {
   contact: "/contacts",
   company: "/companies",
@@ -36,7 +42,12 @@ const CORE_PAGES: Record<string, string> = {
 export function relatedHref(ref: RelatedRef | null): string | undefined {
   if (!ref) return undefined;
   const page = CORE_PAGES[ref.type];
-  if (page) return `${page}?id=${encodeURIComponent(ref.id)}`;
+  if (page) {
+    // Kikapcsolt mag-modulra (pl. cégek) nem mutat link.
+    const module = MODULE_OF[ref.type];
+    if (module && !crmConfig.modules[module]) return undefined;
+    return `${page}?id=${encodeURIComponent(ref.id)}`;
+  }
   for (const addon of activeAddons()) {
     const href = addon.relatedHref?.(ref);
     if (href) return href;

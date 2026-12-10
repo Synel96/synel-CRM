@@ -33,7 +33,7 @@ export default function Page() {
     return c ? contactName(c, crmConfig.locale) : t("common.none");
   };
 
-  if (target?.mode === "edit") {
+  if (target?.mode === "edit" && isAddonActive(ADDON_ID)) {
     return <SearchDetail id={target.id} onBack={() => setTarget(null)} />;
   }
 

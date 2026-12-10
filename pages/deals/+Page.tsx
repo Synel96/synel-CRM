@@ -46,7 +46,7 @@ export default function Page() {
   };
   const companyLabel = (id: string | null) => data.companies.find((x) => x.id === id)?.name ?? "";
 
-  if (target?.mode === "edit") {
+  if (target?.mode === "edit" && crmConfig.modules.deals) {
     return (
       <EntityDetail
         entity="deal"

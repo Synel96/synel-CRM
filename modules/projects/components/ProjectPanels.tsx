@@ -6,6 +6,7 @@ import { ContentDialog, type ContentTarget } from "@/components/crm/content/Cont
 import { recordHref } from "@/components/crm/useUrlTarget";
 import { useContent } from "@/components/crm/content/useContent";
 import type { ContentData, ContentItem } from "@/src/crm/content/logic";
+import { activeAddonData } from "@/src/crm/addon-registry";
 import { useCrm } from "@/src/crm/store";
 import type { Id } from "@/src/crm/types";
 import { L, projectsDef } from "../def";
@@ -13,7 +14,7 @@ import { L, projectsDef } from "../def";
 /** A projekt szerkesztőjében: a hozzá kapcsolt vélemények (ha a bővítmény aktív). */
 export function ProjectTestimonials({ item }: { item: ContentItem }) {
   const { data } = useCrm();
-  const testimonials = data.addons.testimonials as ContentData | undefined;
+  const testimonials = activeAddonData<ContentData>(data, "testimonials");
   if (!testimonials) return null;
   const linked = testimonials.items.filter((t) => t.projectId === item.id);
   return (

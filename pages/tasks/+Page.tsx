@@ -24,7 +24,7 @@ export default function Page() {
   const [quickTitle, setQuickTitle] = useState("");
   const [target, setTarget] = useUrlTarget<SheetTarget>();
 
-  if (target?.mode === "edit") {
+  if (target?.mode === "edit" && crmConfig.modules.tasks) {
     return (
       <EntityDetail
         entity="task"

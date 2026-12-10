@@ -22,7 +22,7 @@ export default function Page() {
   const [target, setTarget] = useUrlTarget<ViewingTarget>({ prefill: ["propertyId", "contactId"] });
   const [query, setQuery] = useState("");
 
-  if (target?.mode === "edit") {
+  if (target?.mode === "edit" && isAddonActive(ADDON_ID)) {
     return <ViewingDetail id={target.id} onBack={() => setTarget(null)} />;
   }
 

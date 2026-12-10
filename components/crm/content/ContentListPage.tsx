@@ -45,7 +45,7 @@ export function ContentListPage({ def }: { def: ContentTypeDef }) {
       ),
     }));
 
-  if (target?.mode === "edit") {
+  if (target?.mode === "edit" && isAddonActive(def.addonId)) {
     return (
       <ContentDetail
         def={def}

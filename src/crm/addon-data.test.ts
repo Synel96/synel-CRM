@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import crmConfig from "@/crm.config";
-import { applyCoreSave } from "./addon-data";
+import { applyCoreSave, ensureAddonData } from "./addon-data";
+import { activeAddonData } from "./addon-registry";
+import { contentOptions, seedContentOptions } from "./content/fields";
 import { defineAddon } from "./addons";
 import { memoryAdapter } from "./storage";
 import { createCrmStore } from "./store";
@@ -48,5 +50,34 @@ describe("onCoreSave", () => {
       deal.id,
       deal.id,
     ]);
+  });
+});
+
+describe("kikapcsolt bővítmények adatai", () => {
+  const seen: string[][] = [];
+  const reader = defineAddon<{ ok: true }>({
+    id: "reader",
+    name: "Reader",
+    nav: () => [],
+    emptyData: () => ({ ok: true }),
+    seed: (core) => {
+      seen.push(Object.keys(core.addons));
+      return { ok: true };
+    },
+  });
+
+  it("a seed csak a bekapcsolt bővítmények adatait látja, a régi adat megmarad", () => {
+    const data = { ...emptyData(), addons: { counter: { saves: ["x"] }, old: { items: [] } } };
+    const next = ensureAddonData(data, [counter, reader], crmConfig, { seed: true });
+    expect(seen.at(-1)).toEqual(["counter"]);
+    // a kikapcsolt bővítmény adata nem vész el: visszakapcsoláskor visszajön
+    expect(next.addons.old).toEqual({ items: [] });
+  });
+
+  it("más modul csak bekapcsolt bővítmény adatait kapja meg", () => {
+    const data = { ...emptyData(), addons: { "nincs-ilyen": { items: [{ id: "a" }] } } };
+    expect(activeAddonData(data, "nincs-ilyen")).toBeUndefined();
+    expect(contentOptions(data, "nincs-ilyen")).toEqual([]);
+    expect(seedContentOptions(data, "nincs-ilyen")).toHaveLength(1);
   });
 });

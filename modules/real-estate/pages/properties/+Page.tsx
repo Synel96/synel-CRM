@@ -66,7 +66,7 @@ export default function Page() {
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const filtered = Boolean(query || status || listing || type);
 
-  if (target?.mode === "edit") {
+  if (target?.mode === "edit" && isAddonActive(ADDON_ID)) {
     return <PropertyDetail id={target.id} onBack={() => setTarget(null)} />;
   }
 

@@ -11,7 +11,8 @@ import { t } from "@/src/crm/i18n";
 import { matchesQuery } from "@/src/crm/operations";
 import { xt } from "../../i18n";
 import { categories, payeeLabel } from "../../logic";
-import type { Expense } from "../../types";
+import { ADDON_ID, type Expense } from "../../types";
+import { isAddonActive } from "@/src/crm/addon-registry";
 import { useExpenses } from "../../useExpenses";
 import { ExpenseDetail, ExpenseDialog, type ExpenseTarget } from "../../components/ExpenseSheet";
 import {
@@ -36,7 +37,7 @@ export default function Page() {
   );
   const today = new Date();
 
-  if (target?.mode === "edit") {
+  if (target?.mode === "edit" && isAddonActive(ADDON_ID)) {
     return <ExpenseDetail id={target.id} onBack={() => setTarget(null)} />;
   }
 
@@ -80,6 +81,7 @@ export default function Page() {
 
   return (
     <CrmPage
+      enabled={isAddonActive(ADDON_ID)}
       title={xt("nav.expenses")}
       actions={
         <Button className={accentButton} onClick={() => setTarget({ mode: "new" })}>

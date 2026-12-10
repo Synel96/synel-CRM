@@ -13,13 +13,18 @@ export function ensureAddonData(
   { seed }: { seed: boolean }
 ): CrmData {
   const next = { ...data.addons };
+  // A seed csak a most bekapcsolt bővítmények adatait látja (egy kikapcsolt
+  // bővítmény megmaradt adataira nem hivatkozhat).
+  const visible = () =>
+    Object.fromEntries(
+      addons.filter((x) => next[x.id] !== undefined).map((x) => [x.id, next[x.id]])
+    );
   for (const a of addons) {
     const raw = next[a.id];
     if (raw === undefined) {
       // A seed a korábban előkészített bővítmények adatait is látja (pl. egy
       // vélemény hivatkozhat egy szolgáltatásra) – a registry sorrendje számít.
-      next[a.id] =
-        seed && a.seed ? a.seed({ ...data, addons: { ...next } }, config) : a.emptyData();
+      next[a.id] = seed && a.seed ? a.seed({ ...data, addons: visible() }, config) : a.emptyData();
     } else if (a.normalize) {
       next[a.id] = a.normalize(raw);
     }

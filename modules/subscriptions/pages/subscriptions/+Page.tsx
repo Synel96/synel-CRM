@@ -11,7 +11,8 @@ import { matchesQuery } from "@/src/crm/operations";
 import { st } from "../../i18n";
 import { isPaid, isRunning, periodOf } from "../../logic";
 import { clientLabel, feeLabel } from "../../format";
-import type { Subscription } from "../../types";
+import { ADDON_ID, type Subscription } from "../../types";
+import { isAddonActive } from "@/src/crm/addon-registry";
 import { useSubscriptions } from "../../useSubscriptions";
 import {
   SubscriptionDetail,
@@ -40,7 +41,7 @@ export default function Page() {
   );
   const today = new Date();
 
-  if (target?.mode === "edit") {
+  if (target?.mode === "edit" && isAddonActive(ADDON_ID)) {
     return <SubscriptionDetail id={target.id} onBack={() => setTarget(null)} />;
   }
 
@@ -97,6 +98,7 @@ export default function Page() {
 
   return (
     <CrmPage
+      enabled={isAddonActive(ADDON_ID)}
       title={st("nav.subscriptions")}
       actions={
         <Button className={accentButton} onClick={() => setTarget({ mode: "new" })}>

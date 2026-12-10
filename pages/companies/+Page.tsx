@@ -30,7 +30,7 @@ export default function Page() {
   const contactsOf = (id: string) => data.contacts.filter((c) => c.companyId === id);
   const dealsOf = (id: string) => data.deals.filter((d) => d.companyId === id);
 
-  if (target?.mode === "edit") {
+  if (target?.mode === "edit" && crmConfig.modules.companies) {
     return (
       <EntityDetail
         entity="company"

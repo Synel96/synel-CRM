@@ -22,7 +22,8 @@ import { clientLabel, DocStatusBadge } from "../../components/Widgets";
 import { dt } from "../../i18n";
 import { allTemplates, type TemplateEntry } from "../../logic";
 import { builtInTemplates } from "../../settings";
-import { DOC_KINDS, type CrmDocument, type DocKind } from "../../types";
+import { ADDON_ID, DOC_KINDS, type CrmDocument, type DocKind } from "../../types";
+import { isAddonActive } from "@/src/crm/addon-registry";
 import { useDocuments } from "../../useDocuments";
 
 type View = "documents" | "templates";
@@ -42,7 +43,7 @@ export default function Page() {
   const [kind, setKind] = useState<"" | DocKind>("");
   const templates = allTemplates(docs, builtInTemplates());
 
-  if (target?.mode === "edit") {
+  if (target?.mode === "edit" && isAddonActive(ADDON_ID)) {
     return <DocumentDetail id={target.id} onBack={() => setTarget(null)} />;
   }
 
@@ -88,6 +89,7 @@ export default function Page() {
 
   return (
     <CrmPage
+      enabled={isAddonActive(ADDON_ID)}
       title={dt("nav.documents")}
       actions={
         view === "documents" ? (
