@@ -72,7 +72,7 @@ describe("operations", () => {
   });
 
   it("won stage-be mozgatás beállítja, open stage-be visszaállítás törli a closedAt-et", () => {
-    let data = createDemoData(crmConfig, NOW);
+    let data = createDemoData(generalConfig, NOW);
     const deal = data.deals.find((d) => d.stageId === "lead")!;
     data = moveDealToStage(data, deal.id, "won", stages, NOW);
     expect(data.deals.find((d) => d.id === deal.id)?.closedAt).toBe(NOW.toISOString());
