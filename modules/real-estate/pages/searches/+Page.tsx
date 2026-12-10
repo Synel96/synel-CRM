@@ -1,6 +1,5 @@
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
-import { usePageContext } from "vike-react/usePageContext";
 import crmConfig from "@/crm.config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +9,8 @@ import { CrmPage, accentButton } from "@/components/crm/Page";
 import { isAddonActive } from "@/src/crm/addon-registry";
 import { formatMoney, navLabel, t } from "@/src/crm/i18n";
 import { contactName, matchesQuery } from "@/src/crm/operations";
-import { SearchSheet, type SearchTarget } from "../../components/SearchSheet";
+import { SearchDetail, SearchDialog, type SearchTarget } from "../../components/SearchSheet";
+import { useUrlTarget } from "@/components/crm/useUrlTarget";
 import { rt, type ReKey } from "../../i18n";
 import { matchingProperties } from "../../logic";
 import { ADDON_ID, type BuyerSearch } from "../../types";
@@ -25,16 +25,17 @@ function priceRange(s: BuyerSearch) {
 
 export default function Page() {
   const { data, re } = useRealEstate();
-  const { urlParsed } = usePageContext();
-  const [target, setTarget] = useState<SearchTarget | null>(() =>
-    urlParsed.search.id ? { mode: "edit", id: urlParsed.search.id } : null
-  );
+  const [target, setTarget] = useUrlTarget<SearchTarget>({ prefill: ["contactId"] });
   const [query, setQuery] = useState("");
 
   const name = (s: BuyerSearch) => {
     const c = data.contacts.find((x) => x.id === s.contactId);
     return c ? contactName(c, crmConfig.locale) : t("common.none");
   };
+
+  if (target?.mode === "edit" && isAddonActive(ADDON_ID)) {
+    return <SearchDetail id={target.id} onBack={() => setTarget(null)} />;
+  }
 
   const rows = re.searches
     .filter((s) => matchesQuery(query, name(s), ...s.cities))
@@ -98,7 +99,11 @@ export default function Page() {
         filtered={query !== ""}
         onOpen={(s) => setTarget({ mode: "edit", id: s.id })}
       />
-      <SearchSheet target={target} onClose={() => setTarget(null)} />
+      <SearchDialog
+        target={target}
+        onClose={() => setTarget(null)}
+        onCreated={(id) => setTarget({ mode: "edit", id })}
+      />
     </CrmPage>
   );
 }

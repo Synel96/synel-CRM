@@ -39,9 +39,25 @@ export const HEATING_TYPES = [
   "other",
 ] as const;
 
+/** Megtekintés állapota. */
+export const VIEWING_STATUSES = ["scheduled", "done", "cancelled", "no_show"] as const;
+/** Az érdeklődő visszajelzése a megtekintés után. */
+export const VIEWING_FEEDBACK = ["liked", "neutral", "disliked", "offer"] as const;
+
 export type ListingType = (typeof LISTING_TYPES)[number];
 export type PropertyType = (typeof PROPERTY_TYPES)[number];
 export type PropertyStatus = (typeof PROPERTY_STATUSES)[number];
+export type ViewingStatus = (typeof VIEWING_STATUSES)[number];
+export type ViewingFeedback = (typeof VIEWING_FEEDBACK)[number];
+
+/** Lezárt státuszok: a hirdetés már nincs a piacon. */
+export const CLOSED_STATUSES: readonly PropertyStatus[] = ["sold", "rented", "withdrawn"];
+
+/** Egy pont az ár-előzményekben. */
+export interface PricePoint {
+  at: string; // ISO
+  price: number;
+}
 
 /** Ingatlan.com: legfeljebb 30 fotó hirdetésenként. */
 export const MAX_PHOTOS = 30;
@@ -61,8 +77,12 @@ export interface Property extends BaseRecord {
   propertyType: PropertyType;
   status: PropertyStatus;
   statusChangedAt: string; // ISO
+  /** Mikor lett először aktív (a piacon töltött napokhoz); előkészítésnél null. */
+  listedAt: string | null;
   /** Eladásnál teljes ár, kiadásnál havi díj. */
   price: number;
+  /** Árváltozások időrendben (az első elem a kezdő ár). A rendszer vezeti. */
+  priceHistory: PricePoint[];
 
   city: string;
   district: string; // pl. "XI." – Budapesten
@@ -85,7 +105,14 @@ export interface Property extends BaseRecord {
 
   /** Eladó / bérbeadó (kapcsolat). */
   ownerContactId: Id | null;
+  /** Érdeklődő ügyfelek (vevő / bérlő jelöltek), kézzel vagy megtekintésből. */
+  interestedContactIds: Id[];
+  /** A hozzá tartozó üzletek / ügyletek (a mag `deals` gyűjteményéből). */
+  dealIds: Id[];
+  /** Jutalék az ár százalékában (kiadónál a havi díjéban). */
   commissionPct: number | null;
+  /** Fix jutalék (Ft) – ha meg van adva, a százalék helyett ez számít. */
+  commissionFixed: number | null;
   exclusive: boolean;
   notes: string;
 }
@@ -104,7 +131,18 @@ export interface BuyerSearch extends BaseRecord {
   notes: string;
 }
 
+/** Megtekintés: egy ingatlan bemutatása egy érdeklődőnek. */
+export interface Viewing extends BaseRecord {
+  propertyId: Id | null;
+  contactId: Id | null;
+  at: string; // ISO
+  status: ViewingStatus;
+  feedback: ViewingFeedback | null;
+  notes: string;
+}
+
 export interface RealEstateData {
   properties: Property[];
   searches: BuyerSearch[];
+  viewings: Viewing[];
 }

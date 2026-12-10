@@ -6,7 +6,7 @@
 import { FolderKanbanIcon } from "lucide-react";
 import crmConfig from "@/crm.config";
 import { Badge } from "@/components/ui/badge";
-import { contentOptions } from "@/src/crm/content/fields";
+import { contentOptions, seedContentOptions } from "@/src/crm/content/fields";
 import type { ContentItem } from "@/src/crm/content/logic";
 import type { ContentTypeDef } from "@/src/crm/content/types";
 import { altOf, imageUrl } from "@/src/crm/media";
@@ -189,7 +189,7 @@ export const projectsDef: ContentTypeDef = {
     return items;
   },
   seed: (core) => {
-    const services = contentOptions(core, "services");
+    const services = seedContentOptions(core, "services");
     const c = (n: number) => core.contacts[n % Math.max(1, core.contacts.length)];
     const company = (n: number) => core.companies.find((x) => x.id === c(n)?.companyId);
     const svc = (...idx: number[]) =>

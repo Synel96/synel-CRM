@@ -11,9 +11,10 @@ import { t } from "@/src/crm/i18n";
 import { matchesQuery } from "@/src/crm/operations";
 import { xt } from "../../i18n";
 import { categories, payeeLabel } from "../../logic";
-import type { Expense } from "../../types";
+import { ADDON_ID, type Expense } from "../../types";
+import { isAddonActive } from "@/src/crm/addon-registry";
 import { useExpenses } from "../../useExpenses";
-import { ExpenseSheet, type ExpenseTarget } from "../../components/ExpenseSheet";
+import { ExpenseDetail, ExpenseDialog, type ExpenseTarget } from "../../components/ExpenseSheet";
 import {
   amountLabel,
   ExpensesDashboardWidget,
@@ -35,6 +36,10 @@ export default function Page() {
       : ""
   );
   const today = new Date();
+
+  if (target?.mode === "edit" && isAddonActive(ADDON_ID)) {
+    return <ExpenseDetail id={target.id} onBack={() => setTarget(null)} />;
+  }
 
   const rows = expenses.expenses
     .filter((e) => {
@@ -76,6 +81,7 @@ export default function Page() {
 
   return (
     <CrmPage
+      enabled={isAddonActive(ADDON_ID)}
       title={xt("nav.expenses")}
       actions={
         <Button className={accentButton} onClick={() => setTarget({ mode: "new" })}>
@@ -126,7 +132,11 @@ export default function Page() {
         filtered={query !== "" || filter !== "" || category !== ""}
         onOpen={(e) => setTarget({ mode: "edit", id: e.id })}
       />
-      <ExpenseSheet target={target} onClose={() => setTarget(null)} />
+      <ExpenseDialog
+        target={target}
+        onClose={() => setTarget(null)}
+        onCreated={(id) => setTarget({ mode: "edit", id })}
+      />
     </CrmPage>
   );
 }

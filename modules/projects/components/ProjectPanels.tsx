@@ -1,9 +1,12 @@
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ContentSheet, type ContentTarget } from "@/components/crm/content/ContentSheet";
+import { navigate } from "vike/client/router";
+import { ContentDialog, type ContentTarget } from "@/components/crm/content/ContentSheet";
+import { recordHref } from "@/components/crm/useUrlTarget";
 import { useContent } from "@/components/crm/content/useContent";
 import type { ContentData, ContentItem } from "@/src/crm/content/logic";
+import { activeAddonData } from "@/src/crm/addon-registry";
 import { useCrm } from "@/src/crm/store";
 import type { Id } from "@/src/crm/types";
 import { L, projectsDef } from "../def";
@@ -11,7 +14,7 @@ import { L, projectsDef } from "../def";
 /** A projekt szerkesztőjében: a hozzá kapcsolt vélemények (ha a bővítmény aktív). */
 export function ProjectTestimonials({ item }: { item: ContentItem }) {
   const { data } = useCrm();
-  const testimonials = data.addons.testimonials as ContentData | undefined;
+  const testimonials = activeAddonData<ContentData>(data, "testimonials");
   if (!testimonials) return null;
   const linked = testimonials.items.filter((t) => t.projectId === item.id);
   return (
@@ -75,7 +78,7 @@ export function ProjectsContactPanel({ contactId }: { contactId: Id }) {
             <li key={p.id} className="flex items-center justify-between gap-3 py-1.5">
               <button
                 type="button"
-                onClick={() => setTarget({ mode: "edit", id: p.id })}
+                onClick={() => void navigate(recordHref(`/${projectsDef.addonId}`, p.id))}
                 className="min-w-0 truncate text-left hover:underline"
               >
                 {p.title}
@@ -85,7 +88,7 @@ export function ProjectsContactPanel({ contactId }: { contactId: Id }) {
           ))}
         </ul>
       )}
-      <ContentSheet def={projectsDef} target={target} onClose={() => setTarget(null)} />
+      <ContentDialog def={projectsDef} target={target} onClose={() => setTarget(null)} />
     </section>
   );
 }

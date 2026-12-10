@@ -4,8 +4,9 @@ import crmConfig from "@/crm.config";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ActivityLog } from "@/components/crm/ActivityLog";
+import { ContactActions } from "@/components/crm/ContactActions";
 import { DataTable, type Column } from "@/components/crm/DataTable";
-import { EntitySheet, type SheetTarget } from "@/components/crm/EntitySheet";
+import { EntityDetail, EntityDialog, type SheetTarget } from "@/components/crm/EntitySheet";
 import { newRecordHref, recordHref, useUrlTarget } from "@/components/crm/useUrlTarget";
 
 import { CrmPage, accentButton } from "@/components/crm/Page";
@@ -29,49 +30,18 @@ export default function Page() {
   const contactsOf = (id: string) => data.contacts.filter((c) => c.companyId === id);
   const dealsOf = (id: string) => data.deals.filter((d) => d.companyId === id);
 
-  const columns: Column<Company>[] = [
-    { key: "name", header: t("field.name"), cell: (c) => c.name },
-    { key: "industry", header: t("field.industry"), cell: (c) => c.industry, hideOnMobile: true },
-    { key: "phone", header: t("field.phone"), cell: (c) => c.phone, hideOnMobile: true },
-    ...customColumns<Company>(crmConfig.customFields.company),
-    { key: "contacts", header: t("nav.contacts"), cell: (c) => contactsOf(c.id).length },
-    ...(crmConfig.modules.deals
-      ? [{ key: "deals", header: t("nav.deals"), cell: (c: Company) => dealsOf(c.id).length }]
-      : []),
-  ];
-
-  return (
-    <CrmPage
-      title={t("nav.companies")}
-      enabled={crmConfig.modules.companies}
-      actions={
-        <Button className={accentButton} onClick={() => setTarget({ mode: "new" })}>
-          <PlusIcon /> {t("common.new")}
-        </Button>
-      }
-    >
-      <Input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={t("common.search")}
-        aria-label={t("common.search")}
-        className="sm:max-w-xs"
-      />
-      <DataTable
-        rows={rows}
-        columns={columns}
-        rowLabel={(c) => c.name}
-        filtered={query !== ""}
-        onOpen={(c) => setTarget({ mode: "edit", id: c.id })}
-      />
-      <EntitySheet
+  if (target?.mode === "edit" && crmConfig.modules.companies) {
+    return (
+      <EntityDetail
         entity="company"
-        stats={(c) => companyStats(data, crmConfig, c.id)}
         collection="companies"
-        target={target}
-        onClose={() => setTarget(null)}
-        title={(c) => c?.name ?? `${t("common.new")}: ${t("nav.companies").toLowerCase()}`}
+        id={target.id}
+        backHref="/companies"
+        backLabel={t("nav.companies")}
+        title={(c) => c.name}
+        meta={(c) => [c.industry, c.address].filter(Boolean).join(" · ")}
+        stats={(c) => companyStats(data, crmConfig, c.id)}
+        onDeleted={() => setTarget(null)}
       >
         {(company) => (
           <>
@@ -105,7 +75,62 @@ export default function Page() {
             <ActivityLog related={{ type: "company", id: company.id }} />
           </>
         )}
-      </EntitySheet>
+      </EntityDetail>
+    );
+  }
+
+  const columns: Column<Company>[] = [
+    { key: "name", header: t("field.name"), cell: (c) => c.name },
+    { key: "industry", header: t("field.industry"), cell: (c) => c.industry, hideOnMobile: true },
+    { key: "phone", header: t("field.phone"), cell: (c) => c.phone, hideOnMobile: true },
+    ...customColumns<Company>(crmConfig.customFields.company),
+    { key: "contacts", header: t("nav.contacts"), cell: (c) => contactsOf(c.id).length },
+    ...(crmConfig.modules.deals
+      ? [{ key: "deals", header: t("nav.deals"), cell: (c: Company) => dealsOf(c.id).length }]
+      : []),
+    {
+      key: "actions",
+      header: t("contact.actions"),
+      className: "w-0 text-right",
+      cell: (c: Company) => (
+        <ContactActions phone={c.phone} email={c.email} compact className="justify-end" />
+      ),
+    },
+  ];
+
+  return (
+    <CrmPage
+      title={t("nav.companies")}
+      enabled={crmConfig.modules.companies}
+      actions={
+        <Button className={accentButton} onClick={() => setTarget({ mode: "new" })}>
+          <PlusIcon /> {t("common.new")}
+        </Button>
+      }
+    >
+      <Input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={t("common.search")}
+        aria-label={t("common.search")}
+        className="sm:max-w-xs"
+      />
+      <DataTable
+        rows={rows}
+        columns={columns}
+        rowLabel={(c) => c.name}
+        filtered={query !== ""}
+        onOpen={(c) => setTarget({ mode: "edit", id: c.id })}
+      />
+      <EntityDialog
+        entity="company"
+        collection="companies"
+        target={target}
+        onClose={() => setTarget(null)}
+        onCreated={(id) => setTarget({ mode: "edit", id })}
+        title={() => `${t("common.new")}: ${t("nav.companies").toLowerCase()}`}
+      />
     </CrmPage>
   );
 }

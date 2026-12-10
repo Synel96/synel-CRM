@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import crmConfig from "@/crm.config";
-import { activeAddons } from "./addon-registry";
-import { applyCoreRemove, ensureAddonData } from "./addon-data";
+import { activeAddons, availableAddons } from "./addon-registry";
+import { applyCoreRemove, applyCoreSave, ensureAddonData } from "./addon-data";
 import type { CrmAddon } from "./addons";
 import type { CrmConfig } from "./config";
 import { createDemoData } from "./seed";
@@ -23,6 +23,12 @@ type State = {
 type StoreOptions = {
   config: CrmConfig;
   addons: CrmAddon[];
+  /**
+   * Törléskor ezek a bővítmények is rendbe teszik az adataikat – a kikapcsoltak
+   * is, ha van tőlük megmaradt adat, így visszakapcsoláskor nincs bennük
+   * hivatkozás törölt rekordra. Alapból: `addons`.
+   */
+  cleanupAddons?: CrmAddon[];
   /** Üres tárolónál mintaadatokkal induljon-e. */
   seedDemoData: boolean;
   /** Backendes tárolás: nincs mintaadat, törlés és teljes csere. */
@@ -31,6 +37,7 @@ type StoreOptions = {
 
 export function createCrmStore(adapter: StorageAdapter, options: StoreOptions) {
   const { config, addons } = options;
+  const cleanupAddons = options.cleanupAddons ?? addons;
   let state: State = { status: "loading", data: emptyData() };
   const listeners = new Set<() => void>();
   let started = false;
@@ -123,17 +130,28 @@ export function createCrmStore(adapter: StorageAdapter, options: StoreOptions) {
 
     create<C extends Collection>(collection: C, input: NewRecord<C>) {
       const res = ops.createRecord(state.data, collection, input);
-      commit(res.data);
+      commit(applyCoreSave(res.data, addons, collection, res.record.id));
       return res.record;
     },
     update<C extends Collection>(collection: C, id: Id, patch: Partial<NewRecord<C>>) {
-      commit(ops.updateRecord(state.data, collection, id, patch));
+      commit(
+        applyCoreSave(ops.updateRecord(state.data, collection, id, patch), addons, collection, id)
+      );
     },
     remove(collection: Collection, id: Id) {
-      commit(applyCoreRemove(ops.removeRecord(state.data, collection, id), addons, collection, id));
+      commit(
+        applyCoreRemove(ops.removeRecord(state.data, collection, id), cleanupAddons, collection, id)
+      );
     },
     moveDeal(dealId: Id, stageId: string) {
-      commit(ops.moveDealToStage(state.data, dealId, stageId, config.pipeline));
+      commit(
+        applyCoreSave(
+          ops.moveDealToStage(state.data, dealId, stageId, config.pipeline),
+          addons,
+          "deals",
+          dealId
+        )
+      );
     },
 
     /** Bővítmény adatának olvasása (a bővítmény saját hook-ja csomagolja). */
@@ -188,6 +206,7 @@ export function getCrmStore(): CrmStore {
       {
         config: crmConfig,
         addons: activeAddons(),
+        cleanupAddons: availableAddons(),
         seedDemoData: client ? false : crmConfig.seedDemoData,
         remote: client !== null,
       }

@@ -181,9 +181,18 @@ export const INDUSTRIES: Record<IndustryId, IndustryProfile> = {
         kpis: ["openDeals", "wonThisMonth", "overdueTasks", "contacts"],
         cards: ["tasks", "activity", "pipeline"],
       },
-      contactTags: ["Eladó", "Vevő", "Bérlő", "Bérbeadó", "Befektető"],
+      contactTags: ["Bérbeadó", "Befektető", "VIP", "Ajánlásból"],
       customFields: {
-        contact: [sources("ingatlan.com", "Tábla")],
+        contact: [
+          {
+            key: "clientType",
+            label: "Ügyfél típusa",
+            type: "select",
+            options: ["Eladó", "Vevő", "Bérelne"],
+            showInList: true,
+          },
+          sources("ingatlan.com", "Tábla"),
+        ],
         property: [{ key: "energyCert", label: "Energetikai tanúsítvány", type: "text" }],
       },
     },

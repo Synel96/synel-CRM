@@ -2,7 +2,9 @@ import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import crmConfig from "@/crm.config";
 import { Button } from "@/components/ui/button";
-import { ContentSheet, type ContentTarget } from "@/components/crm/content/ContentSheet";
+import { navigate } from "vike/client/router";
+import { ContentDialog, type ContentTarget } from "@/components/crm/content/ContentSheet";
+import { recordHref } from "@/components/crm/useUrlTarget";
 import { useContent } from "@/components/crm/content/useContent";
 import { contactName } from "@/src/crm/operations";
 import type { Id } from "@/src/crm/types";
@@ -44,7 +46,7 @@ export function TestimonialsContactPanel({ contactId }: { contactId: Id }) {
             <li key={i.id} className="flex items-start justify-between gap-3 py-1.5">
               <button
                 type="button"
-                onClick={() => setTarget({ mode: "edit", id: i.id })}
+                onClick={() => void navigate(recordHref(`/${testimonialsDef.addonId}`, i.id))}
                 className="min-w-0 text-left hover:underline"
               >
                 <span className="line-clamp-2">„{String(i.text ?? "")}”</span>
@@ -54,7 +56,7 @@ export function TestimonialsContactPanel({ contactId }: { contactId: Id }) {
           ))}
         </ul>
       )}
-      <ContentSheet def={testimonialsDef} target={target} onClose={() => setTarget(null)} />
+      <ContentDialog def={testimonialsDef} target={target} onClose={() => setTarget(null)} />
     </section>
   );
 }

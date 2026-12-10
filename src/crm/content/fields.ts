@@ -1,3 +1,4 @@
+import { activeAddonData } from "../addon-registry";
 import { customFieldsOf, type CrmConfig } from "../config";
 import { customToFormField, type FormField } from "../fields";
 import { t } from "../i18n";
@@ -69,6 +70,14 @@ export function contentFields(
  * kapcsolódó szolgáltatások). Ha a bővítmény nincs bekapcsolva, üres lista.
  */
 export function contentOptions(core: CrmData, addonId: string) {
+  return activeAddonData(core, addonId) ? seedContentOptions(core, addonId) : [];
+}
+
+/**
+ * Mint a `contentOptions`, de a bekapcsoltság vizsgálata nélkül – mintaadathoz,
+ * ahol a seed csak az éppen előkészített bővítmények adatait látja.
+ */
+export function seedContentOptions(core: CrmData, addonId: string) {
   const data = core.addons[addonId] as { items?: ContentItem[] } | undefined;
   return [...(data?.items ?? [])]
     .sort((a, b) => a.sortOrder - b.sortOrder)

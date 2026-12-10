@@ -19,10 +19,12 @@ import subscriptions from "@/modules/subscriptions";
 import expenses from "@/modules/expenses";
 import documents from "@/modules/documents";
 import type { CrmAddon } from "./addons";
+import type { CrmData } from "./types";
 
 // Függvényben, nem modulszinten: így a körkörös importok (bővítmény →
 // store → registry) nem okoznak gondot, a lista csak első használatkor épül.
-function available(): CrmAddon[] {
+/** Minden elérhető bővítmény (bekapcsolt és kikapcsolt is). */
+export function availableAddons(): CrmAddon[] {
   // A sorrend számít: a mintaadatokban a projektek a szolgáltatásokra, az
   // ajánlatok az étlapra, a vélemények a szolgáltatásokra és projektekre
   // hivatkoznak; a menüben is ebben a sorrendben jelennek meg.
@@ -54,7 +56,7 @@ let active: CrmAddon[] | null = null;
 
 export function activeAddons(): CrmAddon[] {
   if (!active) {
-    const all = available();
+    const all = availableAddons();
     const unknown = crmConfig.addons.filter((id) => !all.some((a) => a.id === id));
     if (unknown.length) {
       throw new Error(
@@ -69,4 +71,14 @@ export function activeAddons(): CrmAddon[] {
 
 export function isAddonActive(id: string): boolean {
   return activeAddons().some((a) => a.id === id);
+}
+
+/**
+ * Egy MÁSIK bővítmény adatai – csak ha az be van kapcsolva. Kikapcsolt
+ * bővítmény adatai megmaradnak (visszakapcsoláskor minden visszajön), de
+ * más modulokban nem jelenhetnek meg. Bővítmények közti hivatkozáshoz
+ * mindig ezt használd, ne a `data.addons[id]`-t.
+ */
+export function activeAddonData<D>(data: CrmData, id: string): D | undefined {
+  return isAddonActive(id) ? (data.addons[id] as D | undefined) : undefined;
 }

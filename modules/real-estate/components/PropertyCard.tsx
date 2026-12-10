@@ -1,9 +1,16 @@
-import { BedDoubleIcon, HouseIcon, MapPinIcon, RulerIcon } from "lucide-react";
+import {
+  BedDoubleIcon,
+  ClockIcon,
+  HouseIcon,
+  MapPinIcon,
+  RulerIcon,
+  TrendingDownIcon,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { altOf, imageUrl } from "@/src/crm/media";
 import { rt } from "../i18n";
-import { formatPrice } from "../format";
-import { shortAddress } from "../logic";
+import { formatPct, formatPrice } from "../format";
+import { daysOnMarket, shortAddress, totalPriceChange } from "../logic";
 import type { Property, PropertyStatus } from "../types";
 
 const STATUS_VARIANT: Record<PropertyStatus, "accent" | "success" | "outline" | "default"> = {
@@ -23,6 +30,8 @@ type Props = { property: Property; matchCount: number; onOpen: () => void };
 
 export function PropertyCard({ property: p, matchCount, onOpen }: Props) {
   const cover = p.photos[0];
+  const days = daysOnMarket(p);
+  const change = totalPriceChange(p);
   const rooms = (p.roomCount ?? 0) + (p.halfRoomCount ? ` + ${p.halfRoomCount}` : "");
   return (
     <li className="bg-card flex flex-col overflow-hidden rounded-xl border shadow-xs">
@@ -57,7 +66,14 @@ export function PropertyCard({ property: p, matchCount, onOpen }: Props) {
           )}
         </div>
         <div className="flex flex-1 flex-col gap-1.5 p-3">
-          <p className="text-base font-semibold tabular-nums">{formatPrice(p)}</p>
+          <p className="flex flex-wrap items-center gap-2">
+            <span className="text-base font-semibold tabular-nums">{formatPrice(p)}</span>
+            {change !== null && change < 0 && (
+              <Badge variant="success" className="gap-1" title={rt("price.reduced")}>
+                <TrendingDownIcon className="size-3" /> {formatPct(change)}
+              </Badge>
+            )}
+          </p>
           <p className="line-clamp-2 text-sm font-medium group-hover:text-(--crm-accent)">
             {p.title}
           </p>
@@ -75,6 +91,11 @@ export function PropertyCard({ property: p, matchCount, onOpen }: Props) {
             {p.roomCount !== null && (
               <span className="flex items-center gap-1">
                 <BedDoubleIcon className="size-3.5" /> {rooms} {rt("list.rooms")}
+              </span>
+            )}
+            {days !== null && (
+              <span className="flex items-center gap-1" title={rt("price.daysOnMarket")}>
+                <ClockIcon className="size-3.5" /> {days} {rt("price.days")}
               </span>
             )}
             <span className="ml-auto font-mono text-[10px]">{p.ownId}</span>

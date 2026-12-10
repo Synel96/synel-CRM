@@ -6,7 +6,7 @@
  */
 import { MessageSquareQuoteIcon } from "lucide-react";
 import crmConfig from "@/crm.config";
-import { contentOptions } from "@/src/crm/content/fields";
+import { contentOptions, seedContentOptions } from "@/src/crm/content/fields";
 import type { ContentItem } from "@/src/crm/content/logic";
 import type { ContentTypeDef } from "@/src/crm/content/types";
 import { formatDate } from "@/src/crm/i18n";
@@ -150,8 +150,8 @@ export const testimonialsDef: ContentTypeDef = {
       ? items.map((i) => (i.contactId === id ? { ...i, contactId: null } : i))
       : items,
   seed: (core) => {
-    const services = serviceOptions(core);
-    const projects = projectOptions(core);
+    const services = seedContentOptions(core, "services");
+    const projects = seedContentOptions(core, "projects");
     const c = (n: number) => core.contacts[n % Math.max(1, core.contacts.length)];
     const person = (n: number) => (c(n) ? contactName(c(n), crmConfig.locale) : "Ügyfél");
     return [

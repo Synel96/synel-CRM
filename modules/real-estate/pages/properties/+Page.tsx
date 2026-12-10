@@ -1,6 +1,5 @@
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
-import { usePageContext } from "vike-react/usePageContext";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { CrmPage, EmptyState, accentButton } from "@/components/crm/Page";
@@ -8,7 +7,12 @@ import { isAddonActive } from "@/src/crm/addon-registry";
 import { navLabel, t } from "@/src/crm/i18n";
 import { matchesQuery } from "@/src/crm/operations";
 import { PropertyCard } from "../../components/PropertyCard";
-import { PropertySheet, type PropertyTarget } from "../../components/PropertySheet";
+import {
+  PropertyDetail,
+  PropertyDialog,
+  type PropertyTarget,
+} from "../../components/PropertySheet";
+import { useUrlTarget } from "@/components/crm/useUrlTarget";
 import { rt, type ReKey } from "../../i18n";
 import { matchingSearches } from "../../logic";
 import { ADDON_ID, LISTING_TYPES, PROPERTY_STATUSES, PROPERTY_TYPES } from "../../types";
@@ -48,10 +52,7 @@ function Filter({
 
 export default function Page() {
   const { re } = useRealEstate();
-  const { urlParsed } = usePageContext();
-  const [target, setTarget] = useState<PropertyTarget | null>(() =>
-    urlParsed.search.id ? { mode: "edit", id: urlParsed.search.id } : null
-  );
+  const [target, setTarget] = useUrlTarget<PropertyTarget>({ prefill: ["ownerContactId"] });
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [listing, setListing] = useState("");
@@ -64,6 +65,10 @@ export default function Page() {
     .filter((p) => matchesQuery(query, p.title, p.ownId, p.city, p.district, p.street))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const filtered = Boolean(query || status || listing || type);
+
+  if (target?.mode === "edit" && isAddonActive(ADDON_ID)) {
+    return <PropertyDetail id={target.id} onBack={() => setTarget(null)} />;
+  }
 
   return (
     <CrmPage
@@ -122,7 +127,11 @@ export default function Page() {
         </ul>
       )}
 
-      <PropertySheet target={target} onClose={() => setTarget(null)} />
+      <PropertyDialog
+        target={target}
+        onClose={() => setTarget(null)}
+        onCreated={(id) => setTarget({ mode: "edit", id })}
+      />
     </CrmPage>
   );
 }

@@ -18,7 +18,9 @@ import { setPaid, stats, subscriptionsOf } from "../logic";
 import { feeLabel } from "../format";
 import type { Subscription } from "../types";
 import { useSubscriptions } from "../useSubscriptions";
-import { SubscriptionSheet, type SubscriptionTarget } from "./SubscriptionSheet";
+import { navigate } from "vike/client/router";
+import { recordHref } from "@/components/crm/useUrlTarget";
+import { SubscriptionDialog, type SubscriptionTarget } from "./SubscriptionSheet";
 
 /** Az aktuális időszak (e havi / idei / egyszeri) „fizetve” pipája. */
 export function ThisPeriodCheckbox({ item }: { item: Subscription }) {
@@ -136,7 +138,7 @@ export function ClientSubscriptions({ contactId, companyId }: { contactId?: Id; 
             <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
               <button
                 type="button"
-                onClick={() => setTarget({ mode: "edit", id: s.id })}
+                onClick={() => void navigate(recordHref("/subscriptions", s.id))}
                 className="min-w-0 flex-1 truncate text-left hover:text-(--crm-accent) hover:underline"
               >
                 {s.name}
@@ -148,7 +150,7 @@ export function ClientSubscriptions({ contactId, companyId }: { contactId?: Id; 
           ))}
         </ul>
       )}
-      <SubscriptionSheet target={target} onClose={() => setTarget(null)} />
+      <SubscriptionDialog target={target} onClose={() => setTarget(null)} />
     </section>
   );
 }

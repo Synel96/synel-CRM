@@ -14,7 +14,9 @@ import { withPaid } from "@/src/crm/billing";
 import { formatMoney } from "@/src/crm/i18n";
 import { xt } from "../i18n";
 import { expenseStats, expensesOf, updateExpense } from "../logic";
-import { ExpenseSheet, type ExpenseTarget } from "./ExpenseSheet";
+import { navigate } from "vike/client/router";
+import { recordHref } from "@/components/crm/useUrlTarget";
+import { ExpenseDialog, type ExpenseTarget } from "./ExpenseSheet";
 import type { Id } from "@/src/crm/types";
 import type { Expense } from "../types";
 import { useExpenses } from "../useExpenses";
@@ -119,7 +121,7 @@ export function ClientExpenses({ contactId, companyId }: { contactId?: Id; compa
             <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
               <button
                 type="button"
-                onClick={() => setTarget({ mode: "edit", id: e.id })}
+                onClick={() => void navigate(recordHref("/expenses", e.id))}
                 className="min-w-0 flex-1 truncate text-left hover:text-(--crm-accent) hover:underline"
               >
                 {e.name}
@@ -131,7 +133,7 @@ export function ClientExpenses({ contactId, companyId }: { contactId?: Id; compa
           ))}
         </ul>
       )}
-      <ExpenseSheet target={target} onClose={() => setTarget(null)} />
+      <ExpenseDialog target={target} onClose={() => setTarget(null)} />
     </section>
   );
 }

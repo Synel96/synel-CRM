@@ -1,19 +1,15 @@
-import { PrinterIcon, Trash2Icon } from "lucide-react";
+import { PencilIcon, PrinterIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import crmConfig from "@/crm.config";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { DetailLayout } from "@/components/crm/DetailLayout";
+import { RecordDialog } from "@/components/crm/RecordDialog";
+import { useSticky } from "@/components/crm/useSticky";
 import { Documents, folderOf } from "@/components/crm/billing/Documents";
 import { MarkdownEditor } from "@/components/crm/MarkdownEditor";
 import { accentButton } from "@/components/crm/Page";
-import { t } from "@/src/crm/i18n";
+import { formatDate, navLabel, t } from "@/src/crm/i18n";
 import { useCan } from "@/src/crm/permissions";
 import { contactName } from "@/src/crm/operations";
 import type { CrmData, Id } from "@/src/crm/types";
@@ -41,13 +37,11 @@ import {
 import { useDocuments } from "../useDocuments";
 import { Field, FieldInput, Tabs, VariableHelp } from "./Editors";
 import { DocumentPreview, printHtml, useDocumentHtml } from "./Preview";
-import { clientLabel } from "./Widgets";
+import { clientLabel, DocStatusBadge } from "./Widgets";
 
 export type DocumentTarget =
   | { mode: "new"; defaults?: ClientRef & { templateId?: Id } }
   | { mode: "edit"; id: Id };
-
-const sheetClass = "w-full overflow-y-auto sm:max-w-4xl data-[side=right]:sm:max-w-4xl";
 
 const byLabel = (a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label);
 
@@ -337,10 +331,12 @@ function EditDocument({
   doc,
   onClose,
   onDirty,
+  onDeleted,
 }: {
   doc: CrmDocument;
   onClose: () => void;
   onDirty: (dirty: boolean) => void;
+  onDeleted?: () => void;
 }) {
   const { data, docs, update } = useDocuments();
   const canDelete = useCan("delete");
@@ -454,6 +450,7 @@ function EditDocument({
               if (!window.confirm(dt("confirmDelete"))) return;
               update((d) => removeDocument(d, doc.id));
               onClose();
+              onDeleted?.();
             }}
           >
             <Trash2Icon /> {t("common.delete")}
@@ -477,7 +474,115 @@ function EditDocument({
         </Button>
       </div>
       <p className="text-muted-foreground -mt-3 text-right text-xs">{dt("printHint")}</p>
+    </div>
+  );
+}
 
+/**
+ * Dokumentum modal: újnál sablon- és ügyfélválasztás, meglévőnél a szerkesztő
+ * (kitöltés, szöveg, előnézet). Mentetlen változásnál bezárás előtt rákérdez.
+ */
+export function DocumentDialog({
+  target,
+  onTarget,
+  onCreated,
+  onDeleted,
+}: {
+  target: DocumentTarget | null;
+  onTarget: (t: DocumentTarget | null) => void;
+  /** Új dokumentum létrejöttekor (pl. a részletező oldalra lép); nélküle a modal szerkesztőre vált. */
+  onCreated?: (id: Id) => void;
+  onDeleted?: () => void;
+}) {
+  const { docs } = useDocuments();
+  const active = useSticky(target);
+  const doc = active?.mode === "edit" ? docs.documents.find((d) => d.id === active.id) : undefined;
+  const dirty = useRef(false);
+  const close = () => {
+    if (dirty.current && !window.confirm(dt("discard"))) return;
+    dirty.current = false;
+    onTarget(null);
+  };
+
+  return (
+    <RecordDialog
+      open={target !== null}
+      onClose={close}
+      size={doc ? "xl" : "lg"}
+      title={doc ? `${t("common.edit")}: ${doc.name}` : dt("newDocument")}
+    >
+      {active?.mode === "new" && (
+        <NewDocument
+          key={JSON.stringify(active.defaults ?? {})}
+          defaults={active.defaults ?? {}}
+          onCancel={close}
+          onCreated={(id) => (onCreated ? onCreated(id) : onTarget({ mode: "edit", id }))}
+        />
+      )}
+      {doc && (
+        <EditDocument
+          key={doc.id}
+          doc={doc}
+          onClose={() => {
+            dirty.current = false;
+            onTarget(null);
+          }}
+          onDirty={(d) => (dirty.current = d)}
+          onDeleted={onDeleted}
+        />
+      )}
+    </RecordDialog>
+  );
+}
+
+/** A dokumentum részletező oldala: előnézet, nyomtatás, mellékletek. */
+export function DocumentDetail({ id, onBack }: { id: Id; onBack: () => void }) {
+  const { data, docs, update } = useDocuments();
+  // Új dokumentum után (`?edit=1`) rögtön a szerkesztő nyílik.
+  const [editing, setEditing] = useState(
+    () => typeof window !== "undefined" && new URL(window.location.href).searchParams.has("edit")
+  );
+  const stopEditing = () => {
+    setEditing(false);
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("edit")) return;
+    url.searchParams.delete("edit");
+    window.history.replaceState(window.history.state, "", url);
+  };
+  const doc = docs.documents.find((d) => d.id === id) ?? null;
+  const html = useDocumentHtml(doc, data, docs);
+  const backLabel = navLabel("documents", dt("documents"));
+  if (!doc) return <DetailLayout backHref="/documents" backLabel={backLabel} title="" missing />;
+  return (
+    <DetailLayout
+      backHref="/documents"
+      backLabel={backLabel}
+      title={doc.name}
+      meta={
+        <>
+          <DocStatusBadge status={doc.status} />
+          <span>{clientLabel(data, doc)}</span>
+          {doc.date && <span>{formatDate(doc.date)}</span>}
+        </>
+      }
+      actions={
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!html}
+            title={dt("printHint")}
+            onClick={() => html && printHtml(html)}
+          >
+            <PrinterIcon /> {dt("print")}
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+            <PencilIcon /> {t("common.edit")}
+          </Button>
+        </>
+      }
+    >
+      <DocumentPreview html={html} title={doc.name} />
       <Documents
         item={doc}
         title={dt("attachments")}
@@ -493,57 +598,11 @@ function EditDocument({
           )
         }
       />
-    </div>
-  );
-}
-
-export function DocumentSheet({
-  target,
-  onTarget,
-}: {
-  target: DocumentTarget | null;
-  onTarget: (t: DocumentTarget | null) => void;
-}) {
-  const { docs } = useDocuments();
-  // Bezáráskor a tartalom a kicsúszó animáció végéig látható marad.
-  const [lastTarget, setLastTarget] = useState(target);
-  if (target !== null && target !== lastTarget) setLastTarget(target);
-  const active = target ?? lastTarget;
-  const doc = active?.mode === "edit" ? docs.documents.find((d) => d.id === active.id) : undefined;
-  const dirty = useRef(false);
-  const close = () => {
-    if (dirty.current && !window.confirm(dt("discard"))) return;
-    dirty.current = false;
-    onTarget(null);
-  };
-
-  return (
-    <Sheet open={target !== null} onOpenChange={(open) => !open && close()}>
-      <SheetContent className={sheetClass}>
-        <SheetHeader>
-          <SheetTitle>{doc?.name ?? dt("newDocument")}</SheetTitle>
-          <SheetDescription className="sr-only">{dt("documents")}</SheetDescription>
-        </SheetHeader>
-        {active?.mode === "new" && (
-          <NewDocument
-            key={JSON.stringify(active.defaults ?? {})}
-            defaults={active.defaults ?? {}}
-            onCancel={close}
-            onCreated={(id) => onTarget({ mode: "edit", id })}
-          />
-        )}
-        {doc && (
-          <EditDocument
-            key={doc.id}
-            doc={doc}
-            onClose={() => {
-              dirty.current = false;
-              onTarget(null);
-            }}
-            onDirty={(d) => (dirty.current = d)}
-          />
-        )}
-      </SheetContent>
-    </Sheet>
+      <DocumentDialog
+        target={editing ? { mode: "edit", id: doc.id } : null}
+        onTarget={(next) => (next?.mode === "edit" ? setEditing(true) : stopEditing())}
+        onDeleted={onBack}
+      />
+    </DetailLayout>
   );
 }

@@ -6,7 +6,7 @@
  */
 import { CalendarHeartIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { contentOptions } from "@/src/crm/content/fields";
+import { contentOptions, seedContentOptions } from "@/src/crm/content/fields";
 import type { ContentItem } from "@/src/crm/content/logic";
 import type { ContentTypeDef } from "@/src/crm/content/types";
 import { formatDate, formatMoney } from "@/src/crm/i18n";
@@ -174,7 +174,7 @@ export const offersDef: ContentTypeDef = {
       d.setDate(d.getDate() + offset);
       return toDateKey(d);
     };
-    const menu = contentOptions(core, "menu");
+    const menu = seedContentOptions(core, "menu");
     const pick = (...words: string[]) =>
       menu.filter((m) => words.some((w) => m.label.includes(w))).map((m) => m.value);
     return [

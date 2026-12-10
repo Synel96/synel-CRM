@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A „gyári” CRM (synel-CRM) frissítéseinek behúzása egy ügyfélrepóba.
-# A .github/workflows/core-sync.yml futtatja óránként; kézzel is futtatható.
+# A .github/workflows/core-sync.yml futtatja (kézzel indítva); helyben is futtatható.
 #
 # Kimenet (GITHUB_OUTPUT, ha van): result=up-to-date | merged | conflict
 #   up-to-date – nincs új frissítés
@@ -24,7 +24,7 @@ if git merge-base --is-ancestor "$core" HEAD; then
   exit 0
 fi
 
-if git merge --no-edit -m "Merge synel-CRM mag (automatikus frissítés)" "$core" > /dev/null; then
+if git merge --no-edit -m "Merge synel-CRM mag (frissítés)" "$core" > /dev/null; then
   out merged
 else
   git merge --abort

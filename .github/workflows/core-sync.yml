@@ -1,14 +1,16 @@
-# A „gyári” CRM (synel-CRM) frissítéseinek automatikus behúzása az ügyfélrepókba.
-# A synel-CRM-ből klónozott minden repó megkapja ezt a fájlt; magában a
-# synel-CRM-ben nem fut. Óránként megnézi, van-e új frissítés: ha van, behúzza,
-# lefuttatja a teljes ellenőrzést, és ha minden zöld, a main ágra pusholja
-# (a Vercel élesíti). Ütközésnél vagy hibánál nem élesít semmit, hanem issue-t
-# nyit. Kézzel is indítható: Actions → „Mag frissítése” → Run workflow.
+# A „gyári” CRM (synel-CRM) frissítéseinek behúzása egy ügyfélrepóba – KÉZZEL
+# indítva: Actions → „Mag frissítése” → Run workflow. Nem fut magától: minden
+# ügyfél CRM-je a saját üzletére szabott, a mag frissítése tudatos döntés
+# ügyfelenként. A synel-CRM-ből klónozott minden repó megkapja ezt a fájlt;
+# magában a synel-CRM-ben nem fut. Indításkor behúzza a frissítést, lefuttatja
+# a teljes ellenőrzést, és ha minden zöld, a main ágra pusholja (a Vercel
+# élesíti). Ütközésnél vagy hibánál nem élesít semmit, hanem issue-t nyit.
+# Ha egy ügyfélnél mégis automatikus frissítés kell, vedd fel újra:
+#   schedule:
+#     - cron: "23 * * * *"
 name: Mag frissítése
 
 on:
-  schedule:
-    - cron: "23 * * * *"
   workflow_dispatch:
 
 permissions:
