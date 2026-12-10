@@ -605,16 +605,19 @@ történik (`f_auto,q_auto`, a kártyákon kicsinyítve; `src/crm/media.ts` →
 
 ## Frissítések behúzása
 
-**Automatikusan:** minden ügyfélrepóban fut a `.github/workflows/core-sync.yml`
-(a klónozással együtt érkezik; a `synel-crm`-ben magában nem fut). Óránként
-megnézi, van-e új frissítés a `synel-crm` main ágán. Ha van, behúzza
+**Nincs automatikus frissítés.** Minden ügyfél CRM-je a saját üzletére
+szabott, ezért a mag új verziója nem kerül ki magától: ügyfelenként te
+döntöd el, mikor és mit húzol be.
+
+**Egy gombnyomással:** az ügyfélrepóban Actions → „Mag frissítése” → Run
+workflow (`.github/workflows/core-sync.yml`, a klónozással együtt érkezik; a
+`synel-crm`-ben magában nem fut). Behúzza a `synel-crm` main ágát
 (`scripts/core-sync.sh`), lefuttatja az `npm run check`-et, és ha minden zöld,
 a main ágra pusholja, a Vercel pedig élesíti. Ütközésnél vagy sikertelen
 ellenőrzésnél nem élesít semmit, hanem issue-t nyit („A mag (synel-CRM)
 frissítését kézzel kell behúzni”); ilyenkor az alábbi kézi lépések kellenek.
-Kézzel is indítható: Actions → „Mag frissítése” → Run workflow. Ha egy
-ügyfélnél nem kell automatikus frissítés: Actions → „Mag frissítése” →
-Disable workflow.
+Ha egy ügyfélnél mégis óránkénti automatikus frissítés kell, a workflow
+fájl elején leírt `schedule` blokkot kell visszatenni.
 
 **Kézzel:**
 
