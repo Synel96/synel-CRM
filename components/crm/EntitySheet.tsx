@@ -15,6 +15,7 @@ import type { Collection, Id, NewRecord, RecordOf } from "@/src/crm/types";
 import { PencilIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { activeAddons } from "@/src/crm/addon-registry";
+import { ContactActions } from "./ContactActions";
 import { RecordForm } from "./RecordForm";
 import { withQuickCreate } from "./quickCreateFields";
 import { RecordStats, RecordView, type RecordStat } from "./RecordView";
@@ -92,7 +93,12 @@ export function EntitySheet<C extends Collection>({
               ]}
             />
             <RecordView fields={fields} record={record as unknown as Record<string, unknown>} />
-            <div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {/* Kapcsolatnál és cégnél: hívás / e-mail egy kattintással, ha van adat. */}
+              <ContactActions
+                phone={(record as { phone?: string }).phone}
+                email={(record as { email?: string }).email}
+              />
               <Button variant="outline" size="sm" onClick={() => setEditing(active)}>
                 <PencilIcon /> {t("common.edit")}
               </Button>

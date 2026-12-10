@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { ActivityLog } from "@/components/crm/ActivityLog";
+import { ContactActions } from "@/components/crm/ContactActions";
 import { DataTable, type Column } from "@/components/crm/DataTable";
 import { EntitySheet, type SheetTarget } from "@/components/crm/EntitySheet";
 import { useUrlTarget } from "@/components/crm/useUrlTarget";
@@ -63,6 +64,14 @@ export default function Page() {
             </Badge>
           ))}
         </span>
+      ),
+    },
+    {
+      key: "actions",
+      header: t("contact.actions"),
+      className: "w-0 text-right",
+      cell: (c: Contact) => (
+        <ContactActions phone={c.phone} email={c.email} compact className="justify-end" />
       ),
     },
   ];

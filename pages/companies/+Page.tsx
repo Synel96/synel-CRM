@@ -4,6 +4,7 @@ import crmConfig from "@/crm.config";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ActivityLog } from "@/components/crm/ActivityLog";
+import { ContactActions } from "@/components/crm/ContactActions";
 import { DataTable, type Column } from "@/components/crm/DataTable";
 import { EntitySheet, type SheetTarget } from "@/components/crm/EntitySheet";
 import { newRecordHref, recordHref, useUrlTarget } from "@/components/crm/useUrlTarget";
@@ -38,6 +39,14 @@ export default function Page() {
     ...(crmConfig.modules.deals
       ? [{ key: "deals", header: t("nav.deals"), cell: (c: Company) => dealsOf(c.id).length }]
       : []),
+    {
+      key: "actions",
+      header: t("contact.actions"),
+      className: "w-0 text-right",
+      cell: (c: Company) => (
+        <ContactActions phone={c.phone} email={c.email} compact className="justify-end" />
+      ),
+    },
   ];
 
   return (

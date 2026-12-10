@@ -2,6 +2,7 @@ import { PlusIcon, TrendingDownIcon, TrendingUpIcon, XIcon } from "lucide-react"
 import { useState, type ReactNode } from "react";
 import crmConfig from "@/crm.config";
 import { Badge } from "@/components/ui/badge";
+import { ContactActions } from "@/components/crm/ContactActions";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
 import { formatDate, formatMoney, t } from "@/src/crm/i18n";
@@ -136,6 +137,7 @@ export function InterestedContacts({ property }: { property: Property }) {
     const c = data.contacts.find((x) => x.id === id);
     return c ? contactName(c, crmConfig.locale) : t("common.none");
   };
+  const contactOf = (id: Id) => data.contacts.find((x) => x.id === id);
   const candidates = data.contacts
     .filter(
       (c) => c.id !== property.ownerContactId && !property.interestedContactIds.includes(c.id)
@@ -183,16 +185,19 @@ export function InterestedContacts({ property }: { property: Property }) {
               >
                 {name(id)}
               </a>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7"
-                title={rt("panel.unlink")}
-                aria-label={`${rt("panel.unlink")}: ${name(id)}`}
-                onClick={() => update((d) => unlinkContact(d, property.id, id, "interested"))}
-              >
-                <XIcon className="size-4" />
-              </Button>
+              <span className="flex shrink-0 items-center">
+                <ContactActions phone={contactOf(id)?.phone} email={contactOf(id)?.email} compact />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7"
+                  title={rt("panel.unlink")}
+                  aria-label={`${rt("panel.unlink")}: ${name(id)}`}
+                  onClick={() => update((d) => unlinkContact(d, property.id, id, "interested"))}
+                >
+                  <XIcon className="size-4" />
+                </Button>
+              </span>
             </li>
           ))}
         </ul>
