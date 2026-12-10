@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
+import crmConfig from "@/crm.config";
 import services from "@/modules/services";
 import { relatedHref } from "./related";
 
 describe("relatedHref", () => {
   it("a mag rekordjai a saját oldalukra visznek, a rekord megnyitásával", () => {
     expect(relatedHref({ type: "contact", id: "c1" })).toBe("/contacts?id=c1");
-    expect(relatedHref({ type: "company", id: "x y" })).toBe("/companies?id=x%20y");
-    expect(relatedHref({ type: "deal", id: "d1" })).toBe("/deals?id=d1");
+    // Kikapcsolt mag-modulra nem mutat link (az ügyfél configjától függ).
+    expect(relatedHref({ type: "company", id: "x y" })).toBe(
+      crmConfig.modules.companies ? "/companies?id=x%20y" : undefined
+    );
+    expect(relatedHref({ type: "deal", id: "d1" })).toBe(
+      crmConfig.modules.deals ? "/deals?id=d1" : undefined
+    );
   });
 
   it("tartalmi bővítmény rekordja a bővítmény oldalára visz", () => {

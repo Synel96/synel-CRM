@@ -69,6 +69,15 @@ export function activeAddons(): CrmAddon[] {
   return active;
 }
 
+/**
+ * Csak tesztekhez: a bekapcsolt bővítmények listája az ügyfél configjától
+ * függetlenül (null: vissza a confighoz). Így a mag tesztjei bármilyen
+ * ügyfélrepóban zöldek.
+ */
+export function setActiveAddonsForTests(addons: CrmAddon[] | null) {
+  active = addons;
+}
+
 export function isAddonActive(id: string): boolean {
   return activeAddons().some((a) => a.id === id);
 }

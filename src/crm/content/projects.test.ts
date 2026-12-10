@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import crmConfig from "@/crm.config";
 import projectsAddon from "@/modules/projects";
 import { projectsDef } from "@/modules/projects/def";
@@ -6,6 +6,7 @@ import servicesAddon from "@/modules/services";
 import testimonialsAddon from "@/modules/testimonials";
 import { testimonialsDef } from "@/modules/testimonials/def";
 import { ensureAddonData } from "../addon-data";
+import { setActiveAddonsForTests } from "../addon-registry";
 import { createDemoData } from "../seed";
 import { memoryAdapter } from "../storage";
 import { createCrmStore } from "../store";
@@ -15,6 +16,10 @@ import type { ContentData } from "./logic";
 
 const addons = [servicesAddon, projectsAddon, testimonialsAddon];
 
+// A tesztek az ügyfél configjától függetlenül, bekapcsolt szolgáltatás-,
+// projekt- és vélemény-bővítménnyel futnak.
+beforeAll(() => setActiveAddonsForTests(addons));
+afterAll(() => setActiveAddonsForTests(null));
 describe("projektek", () => {
   it("űrlap: galéria-képek beszúrhatók a Markdown-leírásba, szolgáltatások választhatók", () => {
     const data = ensureAddonData(createDemoData(crmConfig), addons, crmConfig, { seed: true });
