@@ -50,6 +50,12 @@ export interface CrmAddon<D = unknown> {
 
   /** Mag-rekord törlésekor (pl. kapcsolat) a bővítmény adatainak takarítása. */
   onCoreRemove?: (data: D, collection: Collection, id: Id) => D;
+  /**
+   * Mag-rekord létrehozása vagy módosítása után (pl. egy ügylet fázist vált):
+   * a bővítmény a saját adatait igazíthatja hozzá (pl. az ingatlan státuszát).
+   * A `core` már a módosított mag-adat.
+   */
+  onCoreSave?: (data: D, collection: Collection, id: Id, core: CrmData) => D;
   /** Tevékenységek/feladatok hivatkozásának olvasható neve (pl. ingatlan címe). */
   relatedLabel?: (data: D, ref: RelatedRef) => string | undefined;
   /** Link a hivatkozott rekord szerkesztőjére (pl. „/properties?id=…”), ha van. */
@@ -75,6 +81,8 @@ export interface CrmAddon<D = unknown> {
   ContactPanel?: ComponentType<{ contactId: Id }>;
   /** Panel a cég szerkesztőjében (pl. a cég szerződései). */
   CompanyPanel?: ComponentType<{ companyId: Id }>;
+  /** Panel az üzlet szerkesztőjében (pl. az üzlethez tartozó ingatlan). */
+  DealPanel?: ComponentType<{ dealId: Id }>;
 }
 
 /**

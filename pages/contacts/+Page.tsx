@@ -22,12 +22,18 @@ export default function Page() {
   const { data } = useCrm();
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
+  // Szűrő a listában is látható választós egyedi mezőkre (pl. ügyfél típusa).
+  const selectFilters = crmConfig.customFields.contact.filter(
+    (f) => f.type === "select" && f.showInList && f.options?.length
+  );
+  const [custom, setCustom] = useState<Record<string, string>>({});
   const [target, setTarget] = useUrlTarget<SheetTarget>({ prefill: ["companyId"] });
   const companyName = (id: string | null) => data.companies.find((c) => c.id === id)?.name ?? "";
   const name = (c: Contact) => contactName(c, crmConfig.locale);
 
   const rows = data.contacts
     .filter((c) => (tag ? c.tags.includes(tag) : true))
+    .filter((c) => Object.entries(custom).every(([k, v]) => !v || c.custom[k] === v))
     .filter((c) => matchesQuery(query, name(c), c.email, c.phone, companyName(c.companyId)))
     .sort((a, b) => name(a).localeCompare(name(b), crmConfig.locale));
 
@@ -92,13 +98,27 @@ export default function Page() {
             ))}
           </NativeSelect>
         )}
+        {selectFilters.map((f) => (
+          <NativeSelect
+            key={f.key}
+            value={custom[f.key] ?? ""}
+            onChange={(e) => setCustom((prev) => ({ ...prev, [f.key]: e.target.value }))}
+            aria-label={f.label}
+            className="sm:w-48"
+          >
+            <option value="">{f.label}: —</option>
+            {f.options!.map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </NativeSelect>
+        ))}
       </div>
 
       <DataTable
         rows={rows}
         columns={columns}
         rowLabel={name}
-        filtered={query !== "" || tag !== ""}
+        filtered={query !== "" || tag !== "" || Object.values(custom).some(Boolean)}
         onOpen={(c) => setTarget({ mode: "edit", id: c.id })}
       />
 

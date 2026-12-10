@@ -42,3 +42,20 @@ export function applyCoreRemove(
   }
   return { ...data, addons: next };
 }
+
+/** Mag-rekord létrehozása/módosítása után a bővítmények saját igazítása. */
+export function applyCoreSave(
+  data: CrmData,
+  addons: CrmAddon[],
+  collection: Collection,
+  id: Id
+): CrmData {
+  let next = data.addons;
+  for (const a of addons) {
+    if (!a.onCoreSave || next[a.id] === undefined) continue;
+    const before = next[a.id];
+    const after = a.onCoreSave(before, collection, id, data);
+    if (after !== before) next = { ...next, [a.id]: after };
+  }
+  return next === data.addons ? data : { ...data, addons: next };
+}

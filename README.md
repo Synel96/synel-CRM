@@ -101,16 +101,16 @@ Kikapcsolt modul eltűnik a menüből, az áttekintésről és az űrlapokról
 
 ### Bővítmények – `addons`
 
-| Bővítmény                | Kulcs          | Menüpontok                             | Mit tud                                                                                                                                                                            |
-| ------------------------ | -------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ingatlan**             | `real-estate`  | Ingatlanok, Keresési igények           | Ingatlanok kártyás nézetben, fotók (Cloudinary), tulajdonos, vevői keresések, automatikus párosítás, KPI-widget                                                                    |
-| **Szolgáltatások**       | `services`     | Szolgáltatások (Tartalomkezelés)       | Név, rövid/részletes leírás, ár + megjegyzés („-tól”, „/hó”), kép, URL, SEO, publikálás, sorrend, kiemelés                                                                         |
-| **Projektek**            | `projects`     | Projektek (Tartalomkezelés)            | Referenciák: galéria (borító + képek alt szöveggel), Markdown-esettanulmány, ügyfél, cég/kapcsolat, év, kategória, technológiák, élő link, kapcsolódó szolgáltatások és vélemények |
-| **Vélemények**           | `testimonials` | Vélemények (Tartalomkezelés)           | Név, cég, 1–5 csillag, szöveg, forrás, kép; kapcsolathoz és szolgáltatáshoz köthető; átlagértékelés                                                                                |
-| **Blog**                 | `blog`         | Blog (Tartalomkezelés)                 | Markdown-szerkesztő előnézettel, kivonat, címkék, szerző, olvasási idő, időzített publikálás, képek alt szöveggel                                                                  |
-| **Galéria**              | `gallery`      | Galéria (Tartalomkezelés)              | Albumok kategóriával és dátummal, albumonként legfeljebb 100 kép alt szöveggel és felirattal, borító, hiányzó alt szövegek jelzése, kapcsolódó projekt                             |
-| **Étlap**                | `menu`         | Étlap (Tartalomkezelés)                | Szekciók (configból), ár, kiszerelés, alkoholtartalom, a 14 uniós allergén, étrendi jelölések, „Elfogyott” kapcsoló a listában, kép alt szöveggel                                  |
-| **Szezonális ajánlatok** | `offers`       | Szezonális ajánlatok (Tartalomkezelés) | Érvényesség -tól -ig: Hamarosan / Aktív / Lejárt automatikusan, „lejár X nap múlva”, ár/kedvezmény, étlap-tételek, képek                                                           |
+| Bővítmény                | Kulcs          | Menüpontok                                  | Mit tud                                                                                                                                                                               |
+| ------------------------ | -------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ingatlan**             | `real-estate`  | Ingatlanok, Keresési igények, Megtekintések | Ingatlanok kártyás nézetben, fotók (Cloudinary), tulajdonos és érdeklődők, vevői keresések, automatikus párosítás, megtekintések, ügylethez kötés, jutalék, ár-előzmények, KPI-widget |
+| **Szolgáltatások**       | `services`     | Szolgáltatások (Tartalomkezelés)            | Név, rövid/részletes leírás, ár + megjegyzés („-tól”, „/hó”), kép, URL, SEO, publikálás, sorrend, kiemelés                                                                            |
+| **Projektek**            | `projects`     | Projektek (Tartalomkezelés)                 | Referenciák: galéria (borító + képek alt szöveggel), Markdown-esettanulmány, ügyfél, cég/kapcsolat, év, kategória, technológiák, élő link, kapcsolódó szolgáltatások és vélemények    |
+| **Vélemények**           | `testimonials` | Vélemények (Tartalomkezelés)                | Név, cég, 1–5 csillag, szöveg, forrás, kép; kapcsolathoz és szolgáltatáshoz köthető; átlagértékelés                                                                                   |
+| **Blog**                 | `blog`         | Blog (Tartalomkezelés)                      | Markdown-szerkesztő előnézettel, kivonat, címkék, szerző, olvasási idő, időzített publikálás, képek alt szöveggel                                                                     |
+| **Galéria**              | `gallery`      | Galéria (Tartalomkezelés)                   | Albumok kategóriával és dátummal, albumonként legfeljebb 100 kép alt szöveggel és felirattal, borító, hiányzó alt szövegek jelzése, kapcsolódó projekt                                |
+| **Étlap**                | `menu`         | Étlap (Tartalomkezelés)                     | Szekciók (configból), ár, kiszerelés, alkoholtartalom, a 14 uniós allergén, étrendi jelölések, „Elfogyott” kapcsoló a listában, kép alt szöveggel                                     |
+| **Szezonális ajánlatok** | `offers`       | Szezonális ajánlatok (Tartalomkezelés)      | Érvényesség -tól -ig: Hamarosan / Aktív / Lejárt automatikusan, „lejár X nap múlva”, ár/kedvezmény, étlap-tételek, képek                                                              |
 
 ```ts
 addons: ["real-estate", "services", "projects", "testimonials", "blog", "gallery"],
@@ -251,13 +251,13 @@ Iparág-specifikus funkciók külön, hozzáadható bővítményként készülne
 a CRM magjában. Egy bővítmény egy önálló mappa a `modules/` alatt: saját
 adatokkal, oldalakkal, menüpontokkal, áttekintő widgettel és kapcsolatpanellel.
 
-| Bővítmény      | Mappa                   | Leírás                                                    |
-| -------------- | ----------------------- | --------------------------------------------------------- |
-| `real-estate`  | `modules/real-estate/`  | Ingatlanok, fotók, vevői keresések, automatikus párosítás |
-| `services`     | `modules/services/`     | Szolgáltatások (tartalommotor)                            |
-| `projects`     | `modules/projects/`     | Projektek / referenciák (tartalommotor)                   |
-| `testimonials` | `modules/testimonials/` | Vélemények (tartalommotor)                                |
-| `blog`         | `modules/blog/`         | Blog Markdown-szerkesztővel (tartalommotor)               |
+| Bővítmény      | Mappa                   | Leírás                                                                |
+| -------------- | ----------------------- | --------------------------------------------------------------------- |
+| `real-estate`  | `modules/real-estate/`  | Ingatlanok, fotók, vevői keresések, párosítás, megtekintések, jutalék |
+| `services`     | `modules/services/`     | Szolgáltatások (tartalommotor)                                        |
+| `projects`     | `modules/projects/`     | Projektek / referenciák (tartalommotor)                               |
+| `testimonials` | `modules/testimonials/` | Vélemények (tartalommotor)                                            |
+| `blog`         | `modules/blog/`         | Blog Markdown-szerkesztővel (tartalommotor)                           |
 
 **Bekapcsolás:** `crm.config.ts` → `addons: ["real-estate"]`.
 
@@ -350,9 +350,11 @@ mappát.
    - `emptyData`, `normalize`, `seed`: az adatok kezdőállapota, betöltése
      és mintaadatai;
    - `onCoreRemove`: takarítás, amikor egy kapcsolat vagy cég törlődik;
+   - `onCoreSave`: reagálás egy mag-rekord mentésére (pl. egy üzlet fázist
+     vált → az ingatlan foglalt / eladott lesz);
    - `relatedLabel`: a tevékenységek és feladatok hivatkozásainak neve;
-   - `DashboardWidget`, `ContactPanel`: saját elemek az áttekintésen és a
-     kapcsolat szerkesztőjében.
+   - `DashboardWidget`, `ContactPanel`, `CompanyPanel`, `DealPanel`: saját
+     elemek az áttekintésen, illetve a kapcsolat, a cég és az üzlet szerkesztőjében.
 3. Az oldalak a saját mappában élnek: `modules/<név>/pages/<oldal>/+Page.tsx`,
    mellette egy `+route.ts`, ami rögzíti az URL-t (pl. `export default "/properties";`).
 4. Közös bővítménynél vedd fel a `src/crm/addon-registry.ts`-be;

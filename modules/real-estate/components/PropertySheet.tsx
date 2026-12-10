@@ -26,6 +26,14 @@ import {
 import { MAX_PHOTOS, type Property } from "../types";
 import { useRealEstate } from "../useRealEstate";
 import { PhotoManager } from "@/components/crm/PhotoManager";
+import {
+  CommissionSummary,
+  InterestedContacts,
+  PriceHistory,
+  PropertyDeals,
+  PropertyViewings,
+  Section,
+} from "./PropertySections";
 
 export type PropertyTarget = { mode: "new"; ownerContactId?: Id } | { mode: "edit"; id: Id };
 
@@ -100,6 +108,8 @@ export function PropertySheet({ target, onClose }: Props) {
 
             {property && (
               <>
+                <CommissionSummary property={property} />
+                <PriceHistory property={property} />
                 <PhotoManager
                   photos={property.photos}
                   max={MAX_PHOTOS}
@@ -121,7 +131,10 @@ export function PropertySheet({ target, onClose }: Props) {
                     })
                   }
                 />
+                <InterestedContacts property={property} />
                 <Interested property={property} />
+                <PropertyViewings property={property} />
+                <PropertyDeals property={property} />
                 <ActivityLog related={{ type: "property", id: property.id }} />
               </>
             )}
@@ -140,11 +153,7 @@ function Interested({ property }: { property: Property }) {
     return c ? contactName(c, crmConfig.locale) : t("common.none");
   };
   return (
-    <section className="flex flex-col gap-2 border-t pt-4">
-      <h3 className="text-sm font-semibold">
-        {rt("match.interested")}{" "}
-        <span className="text-muted-foreground font-normal">({found.length})</span>
-      </h3>
+    <Section title={rt("match.interested")} count={found.length}>
       {found.length === 0 ? (
         <p className="text-muted-foreground text-sm">{rt("match.none")}</p>
       ) : (
@@ -161,6 +170,6 @@ function Interested({ property }: { property: Property }) {
           ))}
         </ul>
       )}
-    </section>
+    </Section>
   );
 }

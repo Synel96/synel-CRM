@@ -10,6 +10,9 @@ import {
   LISTING_TYPES,
   PROPERTY_STATUSES,
   PROPERTY_TYPES,
+  VIEWING_FEEDBACK,
+  VIEWING_STATUSES,
+  type RealEstateData,
 } from "./types";
 
 const options = (values: readonly string[], prefix: string) =>
@@ -61,6 +64,10 @@ export function propertyFields(core: CrmData): FormField[] {
     f("description", "f.description", "textarea", { wide: true }),
     f("ownerContactId", "f.owner", "relation", { options: contactOptions(core), wide: true }),
     f("commissionPct", "f.commissionPct", "number", { nullable: true }),
+    f("commissionFixed", "f.commissionFixed", "money", {
+      nullable: true,
+      hint: rt("f.commissionFixedHint"),
+    }),
     f("exclusive", "f.exclusive", "boolean"),
     f("ownId", "f.ownId", "text", { required: true, hint: rt("f.ownIdHint") }),
     ...customFieldsOf(crmConfig, "property").map(customToFormField),
@@ -91,6 +98,28 @@ export function searchFields(core: CrmData): FormField[] {
     f("areaMin", "f.areaMin", "number", { nullable: true }),
     f("roomsMin", "f.roomsMin", "number", { nullable: true }),
     ...customFieldsOf(crmConfig, "buyerSearch").map(customToFormField),
+    f("notes", "f.notes", "textarea", { wide: true }),
+  ];
+}
+
+export function viewingFields(core: CrmData, re: RealEstateData): FormField[] {
+  const properties = re.properties
+    .map((p) => ({ value: p.id, label: `${p.title} (${p.ownId})` }))
+    .sort((a, b) => a.label.localeCompare(b.label, crmConfig.locale));
+  return [
+    f("propertyId", "f.property", "relation", { required: true, options: properties, wide: true }),
+    f("contactId", "f.viewingContact", "relation", {
+      required: true,
+      options: contactOptions(core),
+      wide: true,
+    }),
+    f("at", "f.at", "datetime", { required: true }),
+    f("status", "f.viewingStatus", "select", {
+      required: true,
+      options: options(VIEWING_STATUSES, "viewing"),
+    }),
+    f("feedback", "f.feedback", "relation", { options: options(VIEWING_FEEDBACK, "feedback") }),
+    ...customFieldsOf(crmConfig, "viewing").map(customToFormField),
     f("notes", "f.notes", "textarea", { wide: true }),
   ];
 }

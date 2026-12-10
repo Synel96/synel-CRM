@@ -1,11 +1,46 @@
 import type { CrmData } from "@/src/crm/types";
-import { emptyRealEstate, saveProperty, saveSearch } from "./logic";
-import type { Property, RealEstateData } from "./types";
+import { emptyRealEstate, linkDeal, saveProperty, saveSearch, saveViewing } from "./logic";
+import type { Property, RealEstateData, Viewing } from "./types";
 
 type Demo = Omit<
   Property,
-  "id" | "createdAt" | "updatedAt" | "statusChangedAt" | "ownerContactId" | "custom" | "photos"
->;
+  | "id"
+  | "createdAt"
+  | "updatedAt"
+  | "statusChangedAt"
+  | "ownerContactId"
+  | "custom"
+  | "photos"
+  | "listedAt"
+  | "priceHistory"
+  | "interestedContactIds"
+  | "dealIds"
+  | "commissionFixed"
+> & { commissionFixed?: number };
+
+/**
+ * A minta-előzmények: hány napja került piacra, korábbi (magasabb) ár és
+ * annak dátuma, illetve a lezárás napja (eladott ingatlannál).
+ */
+const HISTORY: Record<
+  string,
+  { listed: number; firstPrice?: number; reducedAt?: number; closed?: number }
+> = {
+  "RE-1001": { listed: 64, firstPrice: 69_900_000, reducedAt: 21 },
+  "RE-1002": { listed: 38 },
+  "RE-1003": { listed: 12 },
+  "RE-1004": { listed: 45 },
+  "RE-1005": { listed: 97, firstPrice: 36_900_000, reducedAt: 30 },
+  "RE-1006": { listed: 130, firstPrice: 84_000_000, reducedAt: 60, closed: 9 },
+};
+
+/** Melyik minta-üzlet melyik ingatlanhoz tartozik (a profil üzletcímei alapján). */
+const DEAL_LINKS: [string, string][] = [
+  ["Panorámás lakás", "RE-1001"],
+  ["Kertes ház Budaörsön", "RE-1002"],
+  ["Váci úti lakás", "RE-1003"],
+  ["Belvárosi iroda", "RE-1004"],
+];
 
 const base = {
   street: "",
@@ -115,6 +150,7 @@ const DEMO: Demo[] = [
     floor: "1",
     condition: "needs_renovation",
     heating: "gas_convector",
+    commissionFixed: 1_200_000,
     description: "Egyetemhez közel, befektetésnek is ideális.",
   },
   {
@@ -137,17 +173,43 @@ const DEMO: Demo[] = [
   },
 ];
 
-export function seedRealEstate(core: CrmData): RealEstateData {
+const DAY = 24 * 60 * 60 * 1000;
+
+export function seedRealEstate(core: CrmData, now = new Date()): RealEstateData {
   let data = emptyRealEstate();
   const contacts = core.contacts;
   const owner = (i: number) => contacts[i % Math.max(1, contacts.length)]?.id ?? null;
+  const ago = (days: number) => new Date(now.getTime() - days * DAY);
 
   DEMO.forEach((p, i) => {
-    data = saveProperty(
+    const h = HISTORY[p.ownId] ?? { listed: 30 };
+    const finalStatus = p.status;
+    // Piacra kerülés (a kezdő árral, aktívként) …
+    const created = saveProperty(
       data,
-      { ...p, photos: [], ownerContactId: owner(i), custom: {} },
-      null
-    ).data;
+      {
+        ...p,
+        status: "active",
+        price: h.firstPrice ?? p.price,
+        photos: [],
+        ownerContactId: owner(i),
+        custom: {},
+      },
+      null,
+      ago(h.listed)
+    );
+    data = created.data;
+    const id = created.property.id;
+    const current = () => data.properties.find((x) => x.id === id)!;
+    // … árcsökkentés …
+    if (h.firstPrice && h.reducedAt !== undefined) {
+      data = saveProperty(data, { ...current(), price: p.price }, id, ago(h.reducedAt)).data;
+    }
+    // … és a mostani státusz (pl. foglalt, eladva).
+    if (finalStatus !== "active") {
+      const at = ago(h.closed ?? Math.max(1, Math.floor(h.listed / 3)));
+      data = saveProperty(data, { ...current(), status: finalStatus }, id, at).data;
+    }
   });
 
   const searches = [
@@ -186,5 +248,56 @@ export function seedRealEstate(core: CrmData): RealEstateData {
       null
     );
   });
+
+  // Ügyletek ↔ ingatlanok.
+  const byOwnId = (ownId: string) => data.properties.find((p) => p.ownId === ownId);
+  for (const [prefix, ownId] of DEAL_LINKS) {
+    const deal = core.deals.find((d) => d.title.startsWith(prefix));
+    const property = byOwnId(ownId);
+    if (deal && property) data = linkDeal(data, deal.id, property.id, now);
+  }
+
+  // Megtekintések: a keresők (vevők / bérlők) nézik meg az illeszkedő ingatlanokat.
+  const at = (days: number, hour: number) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hour, 0, 0);
+    return d.toISOString();
+  };
+  const viewings: [
+    string,
+    number,
+    number,
+    number,
+    Viewing["status"],
+    Viewing["feedback"],
+    string,
+  ][] = [
+    ["RE-1001", 3, -12, 10, "done", "liked", "Tetszett a kilátás, a fürdőszobát felújítaná."],
+    ["RE-1001", 3, -1, 17, "scheduled", null, "Második megtekintés, a párjával jön."],
+    ["RE-1003", 4, -6, 18, "done", "offer", "Március 1-jétől bérelné, 12 hónapra."],
+    ["RE-1003", 4, 0, 18, "scheduled", null, ""],
+    ["RE-1002", 5, 2, 11, "scheduled", null, "Kertet és garázst külön meg akarja nézni."],
+    ["RE-1005", 6, -20, 15, "no_show", null, "Nem jött el, nem veszi fel a telefont."],
+    ["RE-1002", 6, 5, 16, "scheduled", null, ""],
+  ];
+  viewings.forEach(([ownId, contactIndex, days, hour, status, feedback, notes]) => {
+    const property = byOwnId(ownId);
+    const contactId = owner(contactIndex);
+    if (!property || !contactId) return;
+    data = saveViewing(
+      data,
+      {
+        propertyId: property.id,
+        contactId,
+        at: at(days, hour),
+        status,
+        feedback,
+        notes,
+        custom: {},
+      },
+      null,
+      now
+    );
+  });
+
   return data;
 }

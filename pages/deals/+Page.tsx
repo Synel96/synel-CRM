@@ -15,6 +15,7 @@ import { useCan } from "@/src/crm/permissions";
 import { displayCustom } from "@/src/crm/fields";
 import { formatDate, formatMoney, t } from "@/src/crm/i18n";
 import { contactName, matchesQuery } from "@/src/crm/operations";
+import { activeAddons } from "@/src/crm/addon-registry";
 import { dealStats } from "@/src/crm/recordStats";
 import { useCrm } from "@/src/crm/store";
 import type { Deal, Id } from "@/src/crm/types";
@@ -196,7 +197,14 @@ export default function Page() {
         onClose={() => setTarget(null)}
         title={(d) => d?.title ?? `${t("common.new")}: ${t("nav.deals").toLowerCase()}`}
       >
-        {(d) => <ActivityLog related={{ type: "deal", id: d.id }} />}
+        {(d) => (
+          <>
+            {activeAddons().map((a) =>
+              a.DealPanel ? <a.DealPanel key={a.id} dealId={d.id} /> : null
+            )}
+            <ActivityLog related={{ type: "deal", id: d.id }} />
+          </>
+        )}
       </EntitySheet>
     </CrmPage>
   );
