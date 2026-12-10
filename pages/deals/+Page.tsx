@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { ActivityLog } from "@/components/crm/ActivityLog";
-import { EntitySheet, type SheetTarget } from "@/components/crm/EntitySheet";
+import { EntityDetail, EntityDialog, type SheetTarget } from "@/components/crm/EntitySheet";
 import { useUrlTarget } from "@/components/crm/useUrlTarget";
 
 import { CrmPage, accentButton } from "@/components/crm/Page";
@@ -45,6 +45,41 @@ export default function Page() {
     return c ? contactName(c, crmConfig.locale) : "";
   };
   const companyLabel = (id: string | null) => data.companies.find((x) => x.id === id)?.name ?? "";
+
+  if (target?.mode === "edit") {
+    return (
+      <EntityDetail
+        entity="deal"
+        collection="deals"
+        id={target.id}
+        backHref="/deals"
+        backLabel={t("nav.deals")}
+        title={(d) => d.title}
+        meta={(d) => (
+          <>
+            <Badge variant="outline">
+              {crmConfig.pipeline.find((s) => s.id === d.stageId)?.label ?? d.stageId}
+            </Badge>
+            <span className="text-foreground font-semibold tabular-nums">
+              {formatMoney(d.value)}
+            </span>
+            {[contactLabel(d.contactId), companyLabel(d.companyId)].filter(Boolean).join(" · ")}
+          </>
+        )}
+        stats={(d) => dealStats(data, crmConfig, d.id)}
+        onDeleted={() => setTarget(null)}
+      >
+        {(d) => (
+          <>
+            {activeAddons().map((a) =>
+              a.DealPanel ? <a.DealPanel key={a.id} dealId={d.id} /> : null
+            )}
+            <ActivityLog related={{ type: "deal", id: d.id }} />
+          </>
+        )}
+      </EntityDetail>
+    );
+  }
 
   const deals = data.deals.filter((d) =>
     matchesQuery(query, d.title, contactLabel(d.contactId), companyLabel(d.companyId))
@@ -189,23 +224,14 @@ export default function Page() {
         </div>
       )}
 
-      <EntitySheet
+      <EntityDialog
         entity="deal"
-        stats={(d) => dealStats(data, crmConfig, d.id)}
         collection="deals"
         target={target}
         onClose={() => setTarget(null)}
-        title={(d) => d?.title ?? `${t("common.new")}: ${t("nav.deals").toLowerCase()}`}
-      >
-        {(d) => (
-          <>
-            {activeAddons().map((a) =>
-              a.DealPanel ? <a.DealPanel key={a.id} dealId={d.id} /> : null
-            )}
-            <ActivityLog related={{ type: "deal", id: d.id }} />
-          </>
-        )}
-      </EntitySheet>
+        onCreated={(id) => setTarget({ mode: "edit", id })}
+        title={() => `${t("common.new")}: ${t("nav.deals").toLowerCase()}`}
+      />
     </CrmPage>
   );
 }

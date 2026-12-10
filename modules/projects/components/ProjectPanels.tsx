@@ -1,7 +1,9 @@
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ContentSheet, type ContentTarget } from "@/components/crm/content/ContentSheet";
+import { navigate } from "vike/client/router";
+import { ContentDialog, type ContentTarget } from "@/components/crm/content/ContentSheet";
+import { recordHref } from "@/components/crm/useUrlTarget";
 import { useContent } from "@/components/crm/content/useContent";
 import type { ContentData, ContentItem } from "@/src/crm/content/logic";
 import { useCrm } from "@/src/crm/store";
@@ -75,7 +77,7 @@ export function ProjectsContactPanel({ contactId }: { contactId: Id }) {
             <li key={p.id} className="flex items-center justify-between gap-3 py-1.5">
               <button
                 type="button"
-                onClick={() => setTarget({ mode: "edit", id: p.id })}
+                onClick={() => void navigate(recordHref(`/${projectsDef.addonId}`, p.id))}
                 className="min-w-0 truncate text-left hover:underline"
               >
                 {p.title}
@@ -85,7 +87,7 @@ export function ProjectsContactPanel({ contactId }: { contactId: Id }) {
           ))}
         </ul>
       )}
-      <ContentSheet def={projectsDef} target={target} onClose={() => setTarget(null)} />
+      <ContentDialog def={projectsDef} target={target} onClose={() => setTarget(null)} />
     </section>
   );
 }

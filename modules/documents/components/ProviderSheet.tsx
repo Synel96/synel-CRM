@@ -1,13 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { RecordDialog } from "@/components/crm/RecordDialog";
 import { accentButton } from "@/components/crm/Page";
 import { t } from "@/src/crm/i18n";
 import { dt } from "../i18n";
@@ -64,14 +58,8 @@ function ProviderForm({ initial, onDone }: { initial: Provider; onDone: () => vo
 export function ProviderSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { docs } = useDocuments();
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-xl data-[side=right]:sm:max-w-xl">
-        <SheetHeader>
-          <SheetTitle>{dt("provider")}</SheetTitle>
-          <SheetDescription className="sr-only">{dt("providerHint")}</SheetDescription>
-        </SheetHeader>
-        {open && <ProviderForm initial={docs.provider} onDone={onClose} />}
-      </SheetContent>
-    </Sheet>
+    <RecordDialog open={open} onClose={onClose} title={dt("provider")}>
+      {open && <ProviderForm initial={docs.provider} onDone={onClose} />}
+    </RecordDialog>
   );
 }

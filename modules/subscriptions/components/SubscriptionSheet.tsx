@@ -1,12 +1,13 @@
+import { PencilIcon } from "lucide-react";
 import { useState } from "react";
 import crmConfig from "@/crm.config";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DetailLayout } from "@/components/crm/DetailLayout";
+import { RecordDialog } from "@/components/crm/RecordDialog";
+import { RecordView } from "@/components/crm/RecordView";
+import { useSticky } from "@/components/crm/useSticky";
+import { navLabel, t } from "@/src/crm/i18n";
 import { ActivityLog } from "@/components/crm/ActivityLog";
 import { RecordForm } from "@/components/crm/RecordForm";
 import { contentOptions } from "@/src/crm/content/fields";
@@ -85,18 +86,20 @@ function fields(core: CrmData): FormField[] {
   ];
 }
 
-export function SubscriptionSheet({
+/** Szerződés szerkesztése vagy felvétele modalban (újnál gyorsválasztóval). */
+export function SubscriptionDialog({
   target,
   onClose,
+  onCreated,
+  onDeleted,
 }: {
   target: SubscriptionTarget | null;
   onClose: () => void;
+  onCreated?: (id: Id) => void;
+  onDeleted?: () => void;
 }) {
   const { data, subs, update } = useSubscriptions();
-  // Bezáráskor a tartalom a kicsúszó animáció végéig látható marad.
-  const [lastTarget, setLastTarget] = useState(target);
-  if (target !== null && target !== lastTarget) setLastTarget(target);
-  const active = target ?? lastTarget;
+  const active = useSticky(target);
 
   const item =
     active?.mode === "edit" ? (subs.subscriptions.find((s) => s.id === active.id) ?? null) : null;
@@ -123,105 +126,147 @@ export function SubscriptionSheet({
     contentOptions(data, serviceAddonId()).find((o) => o.value === id)?.label ?? "";
 
   return (
-    <Sheet open={target !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-xl data-[side=right]:sm:max-w-xl">
-        <SheetHeader>
-          <SheetTitle>{item?.name ?? st("new")}</SheetTitle>
-          <SheetDescription className="sr-only">{st("singular")}</SheetDescription>
-        </SheetHeader>
-        {source && (
-          <div className="flex flex-col gap-6 px-4 pb-6">
-            {!item && (
-              <div className="flex flex-col gap-1.5">
-                <p className="text-muted-foreground text-xs">{st("quickPick")}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {presets().map((p, index) => (
-                    <button
-                      key={index}
-                      type="button"
-                      aria-pressed={chosen === p}
-                      onClick={() => setPreset({ index, for: active })}
-                      className={
-                        chosen === p
-                          ? "rounded-full border border-transparent bg-(--crm-accent) px-2.5 py-0.5 text-xs text-white"
-                          : "text-muted-foreground hover:bg-muted rounded-full border px-2.5 py-0.5 text-xs"
-                      }
-                    >
-                      {presetLabel(p)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            <RecordForm
-              key={item?.id ?? `new-${chosen ? presets().indexOf(chosen) : "x"}`}
-              fields={formFields}
-              initialValues={toFormValues(source, formFields)}
-              onCancel={onClose}
-              extraValidate={(v: FormValues) => {
-                const errors: Record<string, string> = {};
-                if (!String(v.name ?? "").trim() && !v.serviceId) errors.name = st("needName");
-                if (!v.contactId && !v.companyId) errors.contactId = st("needClient");
-                return errors;
-              }}
-              onDelete={
-                item
-                  ? () => {
-                      update((d) => removeSubscription(d, item.id));
-                      onClose();
+    <RecordDialog
+      open={target !== null}
+      onClose={onClose}
+      title={item ? `${t("common.edit")}: ${item.name}` : st("new")}
+    >
+      {source && (
+        <>
+          {!item && (
+            <div className="flex flex-col gap-1.5">
+              <p className="text-muted-foreground text-xs">{st("quickPick")}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {presets().map((p, index) => (
+                  <button
+                    key={index}
+                    type="button"
+                    aria-pressed={chosen === p}
+                    onClick={() => setPreset({ index, for: active })}
+                    className={
+                      chosen === p
+                        ? "rounded-full border border-transparent bg-(--crm-accent) px-2.5 py-0.5 text-xs text-white"
+                        : "text-muted-foreground hover:bg-muted rounded-full border px-2.5 py-0.5 text-xs"
                     }
-                  : undefined
-              }
-              onSubmit={(values) => {
-                const patch = fromFormValues(values, formFields) as Record<string, unknown>;
-                const serviceId = (patch.serviceId as string | null) || null;
-                const input: SubscriptionInput = {
-                  name: String(patch.name ?? "").trim() || serviceTitle(serviceId),
-                  serviceId,
-                  contactId: (patch.contactId as string | null) ?? null,
-                  companyId: (patch.companyId as string | null) ?? item?.companyId ?? null,
-                  fee: (patch.fee as number | null) ?? null,
-                  billing: patch.billing as SubscriptionInput["billing"],
-                  startDate: (patch.startDate as string | null) ?? null,
-                  endDate: (patch.endDate as string | null) ?? null,
-                  status: patch.status as SubscriptionInput["status"],
-                  notes: String(patch.notes ?? ""),
-                };
-                update((d) => saveSubscription(d, input, item?.id ?? null).data);
-                onClose();
-              }}
-            />
-            {item && (
-              <Payments
-                item={item}
-                invoiceFolder={folderOf("contracts", item, "invoices")}
-                onChange={(fn) =>
-                  update((d) => ({
-                    subscriptions: d.subscriptions.map((s) => (s.id === item.id ? fn(s) : s)),
-                  }))
-                }
-              />
-            )}
-            {item && (
-              <Documents
-                item={item}
-                folder={folderOf("contracts", item)}
-                onChange={(fn) =>
-                  update((d) => ({
-                    subscriptions: d.subscriptions.map((s) =>
-                      s.id === item.id
-                        ? { ...s, documents: fn(s.documents), updatedAt: new Date().toISOString() }
-                        : s
-                    ),
-                  }))
-                }
-              />
-            )}
-            {item && <ActivityLog related={{ type: "subscription", id: item.id }} />}
-          </div>
-        )}
-      </SheetContent>
-    </Sheet>
+                  >
+                    {presetLabel(p)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <RecordForm
+            key={item?.id ?? `new-${chosen ? presets().indexOf(chosen) : "x"}`}
+            fields={formFields}
+            initialValues={toFormValues(source, formFields)}
+            onCancel={onClose}
+            extraValidate={(v: FormValues) => {
+              const errors: Record<string, string> = {};
+              if (!String(v.name ?? "").trim() && !v.serviceId) errors.name = st("needName");
+              if (!v.contactId && !v.companyId) errors.contactId = st("needClient");
+              return errors;
+            }}
+            onDelete={
+              item
+                ? () => {
+                    update((d) => removeSubscription(d, item.id));
+                    onClose();
+                    onDeleted?.();
+                  }
+                : undefined
+            }
+            onSubmit={(values) => {
+              const patch = fromFormValues(values, formFields) as Record<string, unknown>;
+              const serviceId = (patch.serviceId as string | null) || null;
+              const input: SubscriptionInput = {
+                name: String(patch.name ?? "").trim() || serviceTitle(serviceId),
+                serviceId,
+                contactId: (patch.contactId as string | null) ?? null,
+                companyId: (patch.companyId as string | null) ?? item?.companyId ?? null,
+                fee: (patch.fee as number | null) ?? null,
+                billing: patch.billing as SubscriptionInput["billing"],
+                startDate: (patch.startDate as string | null) ?? null,
+                endDate: (patch.endDate as string | null) ?? null,
+                status: patch.status as SubscriptionInput["status"],
+                notes: String(patch.notes ?? ""),
+              };
+              let createdId = null as Id | null;
+              update((d) => {
+                const res = saveSubscription(d, input, item?.id ?? null);
+                createdId = res.subscription.id;
+                return res.data;
+              });
+              onClose();
+              if (!item && createdId) onCreated?.(createdId);
+            }}
+          />
+        </>
+      )}
+    </RecordDialog>
+  );
+}
+
+/** A szerződés részletező oldala: adatok, kifizetések, dokumentumok, napló. */
+export function SubscriptionDetail({ id, onBack }: { id: Id; onBack: () => void }) {
+  const { data, subs, update } = useSubscriptions();
+  const [editing, setEditing] = useState(false);
+  const item = subs.subscriptions.find((s) => s.id === id) ?? null;
+  const backLabel = navLabel("subscriptions", st("nav.subscriptions"));
+  if (!item)
+    return <DetailLayout backHref="/subscriptions" backLabel={backLabel} title="" missing />;
+  return (
+    <DetailLayout
+      backHref="/subscriptions"
+      backLabel={backLabel}
+      title={item.name}
+      meta={
+        <>
+          <Badge variant={item.status === "active" ? "accent" : "outline"}>
+            {st(`status.${item.status}`)}
+          </Badge>
+          <span className="text-foreground font-semibold tabular-nums">{feeLabel(item)}</span>
+        </>
+      }
+      actions={
+        <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+          <PencilIcon /> {t("common.edit")}
+        </Button>
+      }
+    >
+      <RecordView fields={fields(data)} record={item as unknown as Record<string, unknown>} />
+      {
+        <Payments
+          item={item}
+          invoiceFolder={folderOf("contracts", item, "invoices")}
+          onChange={(fn) =>
+            update((d) => ({
+              subscriptions: d.subscriptions.map((s) => (s.id === item.id ? fn(s) : s)),
+            }))
+          }
+        />
+      }
+      {
+        <Documents
+          item={item}
+          folder={folderOf("contracts", item)}
+          onChange={(fn) =>
+            update((d) => ({
+              subscriptions: d.subscriptions.map((s) =>
+                s.id === item.id
+                  ? { ...s, documents: fn(s.documents), updatedAt: new Date().toISOString() }
+                  : s
+              ),
+            }))
+          }
+        />
+      }
+      {<ActivityLog related={{ type: "subscription", id: item.id }} />}
+      <SubscriptionDialog
+        target={editing ? { mode: "edit", id: item.id } : null}
+        onClose={() => setEditing(false)}
+        onDeleted={onBack}
+      />
+    </DetailLayout>
   );
 }
 

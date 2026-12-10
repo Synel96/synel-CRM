@@ -5,14 +5,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ActivityLog } from "@/components/crm/ActivityLog";
-import { EntitySheet, type SheetTarget } from "@/components/crm/EntitySheet";
+import { EntityDetail, EntityDialog, type SheetTarget } from "@/components/crm/EntitySheet";
 import { useUrlTarget } from "@/components/crm/useUrlTarget";
 
 import { CrmPage, EmptyState, accentButton } from "@/components/crm/Page";
 import { cn } from "@/lib/utils";
 import { formatDate, t } from "@/src/crm/i18n";
 import { taskBucket, type TaskBucket } from "@/src/crm/operations";
-import { relatedLabel } from "@/src/crm/related";
+import { relatedHref, relatedLabel } from "@/src/crm/related";
 import { useCrm } from "@/src/crm/store";
 import type { Task } from "@/src/crm/types";
 
@@ -23,6 +23,38 @@ export default function Page() {
   const { data, store } = useCrm();
   const [quickTitle, setQuickTitle] = useState("");
   const [target, setTarget] = useUrlTarget<SheetTarget>();
+
+  if (target?.mode === "edit") {
+    return (
+      <EntityDetail
+        entity="task"
+        collection="tasks"
+        id={target.id}
+        backHref="/tasks"
+        backLabel={t("nav.tasks")}
+        title={(task) => task.title}
+        meta={(task) => (
+          <>
+            <Badge variant={PRIORITY_VARIANT[task.priority]}>
+              {t(`priority.${task.priority}`)}
+            </Badge>
+            {task.dueDate && <span>{formatDate(task.dueDate)}</span>}
+            {task.related &&
+              (relatedHref(task.related) ? (
+                <a href={relatedHref(task.related)} className="hover:underline">
+                  {relatedLabel(data, task.related)}
+                </a>
+              ) : (
+                <span>{relatedLabel(data, task.related)}</span>
+              ))}
+          </>
+        )}
+        onDeleted={() => setTarget(null)}
+      >
+        {(task) => <ActivityLog related={{ type: "task", id: task.id }} />}
+      </EntityDetail>
+    );
+  }
 
   const grouped = new Map<TaskBucket, Task[]>(BUCKETS.map((b) => [b, []]));
   for (const task of data.tasks) grouped.get(taskBucket(task))!.push(task);
@@ -129,15 +161,13 @@ export default function Page() {
         );
       })}
 
-      <EntitySheet
+      <EntityDialog
         entity="task"
         collection="tasks"
         target={target}
         onClose={() => setTarget(null)}
-        title={(task) => task?.title ?? `${t("common.new")}: ${t("nav.tasks").toLowerCase()}`}
-      >
-        {(task) => <ActivityLog related={{ type: "task", id: task.id }} />}
-      </EntitySheet>
+        title={() => `${t("common.new")}: ${t("nav.tasks").toLowerCase()}`}
+      />
     </CrmPage>
   );
 }

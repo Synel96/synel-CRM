@@ -10,7 +10,9 @@ import { dt } from "../i18n";
 import { documentsOf } from "../logic";
 import type { DocStatus } from "../types";
 import { useDocuments } from "../useDocuments";
-import { DocumentSheet, type DocumentTarget } from "./DocumentSheet";
+import { navigate } from "vike/client/router";
+import { recordHref } from "@/components/crm/useUrlTarget";
+import { DocumentDialog, type DocumentTarget } from "./DocumentSheet";
 
 const VARIANT: Record<DocStatus, "outline" | "warning" | "success" | "danger"> = {
   draft: "outline",
@@ -62,13 +64,12 @@ export function ClientDocuments({ contactId, companyId }: { contactId?: Id; comp
           {items.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
               <FileTextIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
-              <button
-                type="button"
-                onClick={() => setTarget({ mode: "edit", id: d.id })}
+              <a
+                href={recordHref("/documents", d.id)}
                 className="min-w-0 flex-1 truncate text-left hover:text-(--crm-accent) hover:underline"
               >
                 {d.name}
-              </button>
+              </a>
               <span className="text-muted-foreground text-xs">
                 {dt(`kind.${d.kind}`)} · {formatDate(d.date)}
               </span>
@@ -77,7 +78,14 @@ export function ClientDocuments({ contactId, companyId }: { contactId?: Id; comp
           ))}
         </ul>
       )}
-      <DocumentSheet target={target} onTarget={setTarget} />
+      <DocumentDialog
+        target={target}
+        onTarget={setTarget}
+        onCreated={(id) => {
+          setTarget(null);
+          void navigate(`${recordHref("/documents", id)}&edit=1`);
+        }}
+      />
     </section>
   );
 }

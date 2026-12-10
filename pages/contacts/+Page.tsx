@@ -7,7 +7,7 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { ActivityLog } from "@/components/crm/ActivityLog";
 import { ContactActions } from "@/components/crm/ContactActions";
 import { DataTable, type Column } from "@/components/crm/DataTable";
-import { EntitySheet, type SheetTarget } from "@/components/crm/EntitySheet";
+import { EntityDetail, EntityDialog, type SheetTarget } from "@/components/crm/EntitySheet";
 import { useUrlTarget } from "@/components/crm/useUrlTarget";
 
 import { CrmPage, accentButton } from "@/components/crm/Page";
@@ -31,6 +31,31 @@ export default function Page() {
   const [target, setTarget] = useUrlTarget<SheetTarget>({ prefill: ["companyId"] });
   const companyName = (id: string | null) => data.companies.find((c) => c.id === id)?.name ?? "";
   const name = (c: Contact) => contactName(c, crmConfig.locale);
+
+  if (target?.mode === "edit") {
+    return (
+      <EntityDetail
+        entity="contact"
+        collection="contacts"
+        id={target.id}
+        backHref="/contacts"
+        backLabel={t("nav.contacts")}
+        title={name}
+        meta={(c) => [c.jobTitle, companyName(c.companyId)].filter(Boolean).join(" · ")}
+        stats={(c) => contactStats(data, crmConfig, c.id)}
+        onDeleted={() => setTarget(null)}
+      >
+        {(c) => (
+          <>
+            {activeAddons().map((a) =>
+              a.ContactPanel ? <a.ContactPanel key={a.id} contactId={c.id} /> : null
+            )}
+            <ActivityLog related={{ type: "contact", id: c.id }} />
+          </>
+        )}
+      </EntityDetail>
+    );
+  }
 
   const rows = data.contacts
     .filter((c) => (tag ? c.tags.includes(tag) : true))
@@ -131,23 +156,14 @@ export default function Page() {
         onOpen={(c) => setTarget({ mode: "edit", id: c.id })}
       />
 
-      <EntitySheet
+      <EntityDialog
         entity="contact"
-        stats={(c) => contactStats(data, crmConfig, c.id)}
         collection="contacts"
         target={target}
         onClose={() => setTarget(null)}
-        title={(c) => (c ? name(c) : `${t("common.new")}: ${t("nav.contacts").toLowerCase()}`)}
-      >
-        {(c) => (
-          <>
-            {activeAddons().map((a) =>
-              a.ContactPanel ? <a.ContactPanel key={a.id} contactId={c.id} /> : null
-            )}
-            <ActivityLog related={{ type: "contact", id: c.id }} />
-          </>
-        )}
-      </EntitySheet>
+        onCreated={(id) => setTarget({ mode: "edit", id })}
+        title={() => `${t("common.new")}: ${t("nav.contacts").toLowerCase()}`}
+      />
     </CrmPage>
   );
 }

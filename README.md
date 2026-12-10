@@ -261,6 +261,13 @@ adatokkal, oldalakkal, menüpontokkal, áttekintő widgettel és kapcsolatpanell
 
 **Bekapcsolás:** `crm.config.ts` → `addons: ["real-estate"]`.
 
+**Részletező oldal + szerkesztő modal:** egy rekordra kattintva a lista
+helyén a részletező oldala nyílik (`/properties?id=<azonosító>`, a böngésző
+Vissza gombja a listára visz), a „Szerkesztés” gomb modalban nyitja az
+űrlapot. Új rekord modalban készül, mentés után a részletező oldala nyílik.
+Bővítményben: `useUrlTarget()` a listaoldalon, `DetailLayout` a részletező
+oldalhoz, `RecordDialog` a modalhoz, `recordHref()` a linkekhez.
+
 **Üzlet és tartalomkezelés külön:** a menü csoportokra bomlik: _Áttekintés_,
 **Üzlet** (kapcsolatok, cégek, üzletek, feladatok és az üzleti bővítmények,
 pl. ingatlanok), **Tartalomkezelés** (a `group: "content"` bővítmények, pl.
@@ -388,7 +395,8 @@ src/crm/
   addon-data.ts          ← bővítményadatok előkészítése, törlési hookok
   related.ts             ← hivatkozások olvasható neve (mag + bővítmények)
   crm.test.ts            ← unit tesztek
-components/crm/          ← AppShell, EntitySheet (generikus szerkesztő), DataTable, ActivityLog
+components/crm/          ← AppShell, EntitySheet (részletező oldal + szerkesztő modal), DataTable, ActivityLog
+                           DetailLayout (részletező oldal váza), RecordDialog (szerkesztő modal)
 pages/                   ← oldalak (/, /contacts, /companies, /deals, /tasks, /settings)
 ```
 

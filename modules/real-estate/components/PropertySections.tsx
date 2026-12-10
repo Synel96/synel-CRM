@@ -22,7 +22,9 @@ import {
 import type { Property } from "../types";
 import { useRealEstate } from "../useRealEstate";
 import { ViewingList } from "./ViewingList";
-import { ViewingSheet, type ViewingTarget } from "./ViewingSheet";
+import { navigate } from "vike/client/router";
+import { recordHref } from "@/components/crm/useUrlTarget";
+import { ViewingDialog, type ViewingTarget } from "./ViewingSheet";
 
 export function Section({
   title,
@@ -179,10 +181,7 @@ export function InterestedContacts({ property }: { property: Property }) {
         <ul className="divide-y text-sm">
           {property.interestedContactIds.map((id) => (
             <li key={id} className="flex items-center justify-between gap-3 py-1">
-              <a
-                href={`/contacts?id=${encodeURIComponent(id)}`}
-                className="truncate hover:underline"
-              >
+              <a href={recordHref("/contacts", id)} className="truncate hover:underline">
                 {name(id)}
               </a>
               <span className="flex shrink-0 items-center">
@@ -231,10 +230,10 @@ export function PropertyViewings({ property }: { property: Property }) {
         <ViewingList
           viewings={list}
           show="contact"
-          onOpen={(v) => setTarget({ mode: "edit", id: v.id })}
+          onOpen={(v) => void navigate(recordHref("/viewings", v.id))}
         />
       )}
-      <ViewingSheet target={target} onClose={() => setTarget(null)} />
+      <ViewingDialog target={target} onClose={() => setTarget(null)} />
     </Section>
   );
 }
@@ -252,10 +251,7 @@ export function PropertyDeals({ property }: { property: Property }) {
         <ul className="divide-y text-sm">
           {deals.map((d) => (
             <li key={d.id} className="flex items-center justify-between gap-3 py-1.5">
-              <a
-                href={`/deals?id=${encodeURIComponent(d.id)}`}
-                className="truncate hover:underline"
-              >
+              <a href={recordHref("/deals", d.id)} className="truncate hover:underline">
                 {d.title}
               </a>
               <span className="flex shrink-0 items-center gap-2">

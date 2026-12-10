@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { ActivityLog } from "@/components/crm/ActivityLog";
 import { ContactActions } from "@/components/crm/ContactActions";
 import { DataTable, type Column } from "@/components/crm/DataTable";
-import { EntitySheet, type SheetTarget } from "@/components/crm/EntitySheet";
+import { EntityDetail, EntityDialog, type SheetTarget } from "@/components/crm/EntitySheet";
 import { newRecordHref, recordHref, useUrlTarget } from "@/components/crm/useUrlTarget";
 
 import { CrmPage, accentButton } from "@/components/crm/Page";
@@ -29,6 +29,55 @@ export default function Page() {
 
   const contactsOf = (id: string) => data.contacts.filter((c) => c.companyId === id);
   const dealsOf = (id: string) => data.deals.filter((d) => d.companyId === id);
+
+  if (target?.mode === "edit") {
+    return (
+      <EntityDetail
+        entity="company"
+        collection="companies"
+        id={target.id}
+        backHref="/companies"
+        backLabel={t("nav.companies")}
+        title={(c) => c.name}
+        meta={(c) => [c.industry, c.address].filter(Boolean).join(" · ")}
+        stats={(c) => companyStats(data, crmConfig, c.id)}
+        onDeleted={() => setTarget(null)}
+      >
+        {(company) => (
+          <>
+            <RelatedList
+              title={t("nav.contacts")}
+              items={contactsOf(company.id).map((c) => ({
+                id: c.id,
+                label: contactName(c, crmConfig.locale),
+                meta: c.jobTitle,
+                href: recordHref("/contacts", c.id),
+              }))}
+              addLabel={`${t("common.new")}: ${t("nav.contacts").toLowerCase()}`}
+              addHref={newRecordHref("/contacts", { companyId: company.id })}
+            />
+            {crmConfig.modules.deals && (
+              <RelatedList
+                title={t("nav.deals")}
+                items={dealsOf(company.id).map((d) => ({
+                  id: d.id,
+                  label: d.title,
+                  meta: formatMoney(d.value),
+                  href: recordHref("/deals", d.id),
+                }))}
+                addLabel={`${t("common.new")}: ${t("nav.deals").toLowerCase()}`}
+                addHref={newRecordHref("/deals", { companyId: company.id })}
+              />
+            )}
+            {activeAddons().map((a) =>
+              a.CompanyPanel ? <a.CompanyPanel key={a.id} companyId={company.id} /> : null
+            )}
+            <ActivityLog related={{ type: "company", id: company.id }} />
+          </>
+        )}
+      </EntityDetail>
+    );
+  }
 
   const columns: Column<Company>[] = [
     { key: "name", header: t("field.name"), cell: (c) => c.name },
@@ -74,47 +123,14 @@ export default function Page() {
         filtered={query !== ""}
         onOpen={(c) => setTarget({ mode: "edit", id: c.id })}
       />
-      <EntitySheet
+      <EntityDialog
         entity="company"
-        stats={(c) => companyStats(data, crmConfig, c.id)}
         collection="companies"
         target={target}
         onClose={() => setTarget(null)}
-        title={(c) => c?.name ?? `${t("common.new")}: ${t("nav.companies").toLowerCase()}`}
-      >
-        {(company) => (
-          <>
-            <RelatedList
-              title={t("nav.contacts")}
-              items={contactsOf(company.id).map((c) => ({
-                id: c.id,
-                label: contactName(c, crmConfig.locale),
-                meta: c.jobTitle,
-                href: recordHref("/contacts", c.id),
-              }))}
-              addLabel={`${t("common.new")}: ${t("nav.contacts").toLowerCase()}`}
-              addHref={newRecordHref("/contacts", { companyId: company.id })}
-            />
-            {crmConfig.modules.deals && (
-              <RelatedList
-                title={t("nav.deals")}
-                items={dealsOf(company.id).map((d) => ({
-                  id: d.id,
-                  label: d.title,
-                  meta: formatMoney(d.value),
-                  href: recordHref("/deals", d.id),
-                }))}
-                addLabel={`${t("common.new")}: ${t("nav.deals").toLowerCase()}`}
-                addHref={newRecordHref("/deals", { companyId: company.id })}
-              />
-            )}
-            {activeAddons().map((a) =>
-              a.CompanyPanel ? <a.CompanyPanel key={a.id} companyId={company.id} /> : null
-            )}
-            <ActivityLog related={{ type: "company", id: company.id }} />
-          </>
-        )}
-      </EntitySheet>
+        onCreated={(id) => setTarget({ mode: "edit", id })}
+        title={() => `${t("common.new")}: ${t("nav.companies").toLowerCase()}`}
+      />
     </CrmPage>
   );
 }

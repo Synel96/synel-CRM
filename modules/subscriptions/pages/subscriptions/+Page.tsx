@@ -13,7 +13,11 @@ import { isPaid, isRunning, periodOf } from "../../logic";
 import { clientLabel, feeLabel } from "../../format";
 import type { Subscription } from "../../types";
 import { useSubscriptions } from "../../useSubscriptions";
-import { SubscriptionSheet, type SubscriptionTarget } from "../../components/SubscriptionSheet";
+import {
+  SubscriptionDetail,
+  SubscriptionDialog,
+  type SubscriptionTarget,
+} from "../../components/SubscriptionSheet";
 import {
   StatusBadge,
   SubscriptionsDashboardWidget,
@@ -35,6 +39,10 @@ export default function Page() {
       : ""
   );
   const today = new Date();
+
+  if (target?.mode === "edit") {
+    return <SubscriptionDetail id={target.id} onBack={() => setTarget(null)} />;
+  }
 
   const rows = subs.subscriptions
     .filter((s) => {
@@ -124,7 +132,11 @@ export default function Page() {
         filtered={query !== "" || filter !== ""}
         onOpen={(s) => setTarget({ mode: "edit", id: s.id })}
       />
-      <SubscriptionSheet target={target} onClose={() => setTarget(null)} />
+      <SubscriptionDialog
+        target={target}
+        onClose={() => setTarget(null)}
+        onCreated={(id) => setTarget({ mode: "edit", id })}
+      />
     </CrmPage>
   );
 }

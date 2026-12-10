@@ -289,8 +289,12 @@ export function displayValue(
   switch (f.type) {
     case "boolean":
       return { text: raw ? t("common.yes") : t("common.no") };
-    case "tags":
-      return Array.isArray(raw) && raw.length ? { text: raw.join(", ") } : null;
+    case "tags": {
+      if (!Array.isArray(raw) || !raw.length) return null;
+      // Választólistás címkéknél (pl. kapcsolt rekordok) a felirat látszik, nem az érték.
+      const label = (v: unknown) => f.options?.find((o) => o.value === v)?.label ?? String(v);
+      return { text: raw.map(label).join(", ") };
+    }
     case "money":
       return typeof raw === "number" ? { text: fmt.money(raw) } : null;
     case "date":

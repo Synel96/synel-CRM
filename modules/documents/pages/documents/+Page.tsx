@@ -6,11 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { DataTable, type Column } from "@/components/crm/DataTable";
 import { CrmPage, accentButton } from "@/components/crm/Page";
-import { useUrlTarget } from "@/components/crm/useUrlTarget";
+import { navigate } from "vike/client/router";
+import { recordHref, useUrlTarget } from "@/components/crm/useUrlTarget";
 import { formatDate, t } from "@/src/crm/i18n";
 import { matchesQuery } from "@/src/crm/operations";
 import { Tabs } from "../../components/Editors";
-import { DocumentSheet, type DocumentTarget } from "../../components/DocumentSheet";
+import {
+  DocumentDetail,
+  DocumentDialog,
+  type DocumentTarget,
+} from "../../components/DocumentSheet";
 import { ProviderSheet } from "../../components/ProviderSheet";
 import { TemplateSheet, type TemplateTarget } from "../../components/TemplateSheet";
 import { clientLabel, DocStatusBadge } from "../../components/Widgets";
@@ -36,6 +41,10 @@ export default function Page() {
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"" | DocKind>("");
   const templates = allTemplates(docs, builtInTemplates());
+
+  if (target?.mode === "edit") {
+    return <DocumentDetail id={target.id} onBack={() => setTarget(null)} />;
+  }
 
   const rows = docs.documents
     .filter((d) => !kind || d.kind === kind)
@@ -151,7 +160,14 @@ export default function Page() {
           onOpen={(x) => setTemplate({ mode: "edit", id: x.id })}
         />
       )}
-      <DocumentSheet target={target} onTarget={setTarget} />
+      <DocumentDialog
+        target={target}
+        onTarget={setTarget}
+        onCreated={(id) => {
+          setTarget(null);
+          void navigate(`${recordHref("/documents", id)}&edit=1`);
+        }}
+      />
       <ProviderSheet open={providerOpen} onClose={() => setProviderOpen(false)} />
       <TemplateSheet
         target={template}

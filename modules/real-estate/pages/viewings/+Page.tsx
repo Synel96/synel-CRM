@@ -1,6 +1,5 @@
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
-import { usePageContext } from "vike-react/usePageContext";
 import crmConfig from "@/crm.config";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +8,8 @@ import { isAddonActive } from "@/src/crm/addon-registry";
 import { navLabel, t } from "@/src/crm/i18n";
 import { contactName, matchesQuery } from "@/src/crm/operations";
 import { ViewingList } from "../../components/ViewingList";
-import { ViewingSheet, type ViewingTarget } from "../../components/ViewingSheet";
+import { ViewingDetail, ViewingDialog, type ViewingTarget } from "../../components/ViewingSheet";
+import { useUrlTarget } from "@/components/crm/useUrlTarget";
 import { rt, type ReKey } from "../../i18n";
 import { viewingGroups } from "../../logic";
 import { ADDON_ID, type Viewing } from "../../types";
@@ -19,11 +19,12 @@ const GROUPS = ["pending", "today", "upcoming", "past"] as const;
 
 export default function Page() {
   const { data, re } = useRealEstate();
-  const { urlParsed } = usePageContext();
-  const [target, setTarget] = useState<ViewingTarget | null>(() =>
-    urlParsed.search.id ? { mode: "edit", id: urlParsed.search.id } : null
-  );
+  const [target, setTarget] = useUrlTarget<ViewingTarget>({ prefill: ["propertyId", "contactId"] });
   const [query, setQuery] = useState("");
+
+  if (target?.mode === "edit") {
+    return <ViewingDetail id={target.id} onBack={() => setTarget(null)} />;
+  }
 
   const label = (v: Viewing) => {
     const c = data.contacts.find((x) => x.id === v.contactId);
@@ -77,7 +78,11 @@ export default function Page() {
         </div>
       )}
 
-      <ViewingSheet target={target} onClose={() => setTarget(null)} />
+      <ViewingDialog
+        target={target}
+        onClose={() => setTarget(null)}
+        onCreated={(id) => setTarget({ mode: "edit", id })}
+      />
     </CrmPage>
   );
 }

@@ -27,6 +27,8 @@ describe("displayValue", () => {
       )
     ).toEqual({ text: "Iks" });
     expect(displayValue(f({ name: "m", type: "money" }), { m: 5 }, fmt)).toEqual({ text: "5 Ft" });
+    const refs = f({ name: "r", type: "tags", options: [{ value: "id1", label: "Weboldal" }] });
+    expect(displayValue(refs, { r: ["id1", "kézi"] }, fmt)).toEqual({ text: "Weboldal, kézi" });
   });
 
   it("e-mail, telefon, weboldal kattintható; egyedi mező", () => {

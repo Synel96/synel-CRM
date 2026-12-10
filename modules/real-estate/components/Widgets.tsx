@@ -10,6 +10,8 @@ import {
   XIcon,
 } from "lucide-react";
 import { useState } from "react";
+import { navigate } from "vike/client/router";
+import { recordHref } from "@/components/crm/useUrlTarget";
 import crmConfig from "@/crm.config";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
@@ -29,11 +31,11 @@ import type { Property } from "../types";
 import { useRealEstate } from "../useRealEstate";
 import { formatPrice } from "../format";
 import { StatusBadge } from "./PropertyCard";
-import { PropertySheet, type PropertyTarget } from "./PropertySheet";
+import { PropertyDialog, type PropertyTarget } from "./PropertySheet";
 import { Section } from "./PropertySections";
-import { SearchSheet, type SearchTarget } from "./SearchSheet";
+import { SearchDialog, type SearchTarget } from "./SearchSheet";
 import { ViewingList } from "./ViewingList";
-import { ViewingSheet, type ViewingTarget } from "./ViewingSheet";
+import { ViewingDialog, type ViewingTarget } from "./ViewingSheet";
 
 /** Áttekintés oldali KPI-sor. */
 export function RealEstateDashboardWidget() {
@@ -218,7 +220,7 @@ export function RealEstateContactPanel({ contactId }: { contactId: Id }) {
               <PropertyRow
                 key={p.id}
                 property={p}
-                onOpen={() => setPropertyTarget({ mode: "edit", id: p.id })}
+                onOpen={() => void navigate(recordHref("/properties", p.id))}
                 onUnlink={() => unlink(p, "owner")}
               />
             ))}
@@ -233,7 +235,7 @@ export function RealEstateContactPanel({ contactId }: { contactId: Id }) {
               <PropertyRow
                 key={p.id}
                 property={p}
-                onOpen={() => setPropertyTarget({ mode: "edit", id: p.id })}
+                onOpen={() => void navigate(recordHref("/properties", p.id))}
                 onUnlink={() => unlink(p, "interested")}
               />
             ))}
@@ -260,7 +262,7 @@ export function RealEstateContactPanel({ contactId }: { contactId: Id }) {
               <li key={s.id} className="flex items-center justify-between gap-3 py-1.5">
                 <button
                   type="button"
-                  onClick={() => setSearchTarget({ mode: "edit", id: s.id })}
+                  onClick={() => void navigate(recordHref("/searches", s.id))}
                   className="min-w-0 truncate text-left hover:underline"
                 >
                   {rt(`listing.${s.listingType}`)} · {s.cities.join(", ") || rt("list.anywhere")}
@@ -291,14 +293,14 @@ export function RealEstateContactPanel({ contactId }: { contactId: Id }) {
           <ViewingList
             viewings={viewings}
             show="property"
-            onOpen={(v) => setViewingTarget({ mode: "edit", id: v.id })}
+            onOpen={(v) => void navigate(recordHref("/viewings", v.id))}
           />
         )}
       </Section>
 
-      <PropertySheet target={propertyTarget} onClose={() => setPropertyTarget(null)} />
-      <SearchSheet target={searchTarget} onClose={() => setSearchTarget(null)} />
-      <ViewingSheet target={viewingTarget} onClose={() => setViewingTarget(null)} />
+      <PropertyDialog target={propertyTarget} onClose={() => setPropertyTarget(null)} />
+      <SearchDialog target={searchTarget} onClose={() => setSearchTarget(null)} />
+      <ViewingDialog target={viewingTarget} onClose={() => setViewingTarget(null)} />
     </>
   );
 }

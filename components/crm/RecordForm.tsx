@@ -126,7 +126,7 @@ export function RecordForm({
       </div>
 
       {/* Ragadós műveletsáv: hosszú űrlapnál is mindig kéznél a Mentés. */}
-      <div className="bg-popover/85 sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-2 border-t px-4 py-3 backdrop-blur">
+      <div className="bg-popover/85 sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-wrap items-center gap-2 border-t px-4 py-3 backdrop-blur">
         <Button type="submit" className={accentButton}>
           {t("common.save")}
         </Button>

@@ -18,7 +18,7 @@ import type { ContentTypeDef } from "@/src/crm/content/types";
 import { formatDateTime, navLabel, t } from "@/src/crm/i18n";
 import { matchesQuery } from "@/src/crm/operations";
 import { useUrlTarget } from "../useUrlTarget";
-import { ContentSheet, type ContentTarget } from "./ContentSheet";
+import { ContentDetail, ContentDialog, type ContentTarget } from "./ContentSheet";
 import { useContent } from "./useContent";
 
 /** Egy tartalomtípus listaoldala (a bővítmény +Page.tsx-e csak ezt rendereli). */
@@ -44,6 +44,17 @@ export function ContentListPage({ def }: { def: ContentTypeDef }) {
         x.id === id ? { ...x, ...values, updatedAt: new Date().toISOString() } : x
       ),
     }));
+
+  if (target?.mode === "edit") {
+    return (
+      <ContentDetail
+        def={def}
+        id={target.id}
+        backHref={`/${def.addonId}`}
+        onBack={() => setTarget(null)}
+      />
+    );
+  }
 
   const columns: Column<ContentItem>[] = [
     {
@@ -185,7 +196,12 @@ export function ContentListPage({ def }: { def: ContentTypeDef }) {
         onOpen={(i) => setTarget({ mode: "edit", id: i.id })}
       />
 
-      <ContentSheet def={def} target={target} onClose={() => setTarget(null)} />
+      <ContentDialog
+        def={def}
+        target={target}
+        onClose={() => setTarget(null)}
+        onCreated={(id) => setTarget({ mode: "edit", id })}
+      />
     </CrmPage>
   );
 }

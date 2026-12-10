@@ -13,7 +13,7 @@ import { xt } from "../../i18n";
 import { categories, payeeLabel } from "../../logic";
 import type { Expense } from "../../types";
 import { useExpenses } from "../../useExpenses";
-import { ExpenseSheet, type ExpenseTarget } from "../../components/ExpenseSheet";
+import { ExpenseDetail, ExpenseDialog, type ExpenseTarget } from "../../components/ExpenseSheet";
 import {
   amountLabel,
   ExpensesDashboardWidget,
@@ -35,6 +35,10 @@ export default function Page() {
       : ""
   );
   const today = new Date();
+
+  if (target?.mode === "edit") {
+    return <ExpenseDetail id={target.id} onBack={() => setTarget(null)} />;
+  }
 
   const rows = expenses.expenses
     .filter((e) => {
@@ -126,7 +130,11 @@ export default function Page() {
         filtered={query !== "" || filter !== "" || category !== ""}
         onOpen={(e) => setTarget({ mode: "edit", id: e.id })}
       />
-      <ExpenseSheet target={target} onClose={() => setTarget(null)} />
+      <ExpenseDialog
+        target={target}
+        onClose={() => setTarget(null)}
+        onCreated={(id) => setTarget({ mode: "edit", id })}
+      />
     </CrmPage>
   );
 }

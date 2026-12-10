@@ -2,13 +2,7 @@ import { CopyIcon, FilePlusIcon, RotateCcwIcon, Trash2Icon } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { RecordDialog } from "@/components/crm/RecordDialog";
 import { MarkdownEditor } from "@/components/crm/MarkdownEditor";
 import { accentButton } from "@/components/crm/Page";
 import { t } from "@/src/crm/i18n";
@@ -213,40 +207,41 @@ export function TemplateSheet({
   };
 
   return (
-    <Sheet open={target !== null} onOpenChange={(open) => !open && close()}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-4xl data-[side=right]:sm:max-w-4xl">
-        <SheetHeader>
-          <SheetTitle>{entry?.name ?? dt("newTemplate")}</SheetTitle>
-          <SheetDescription className={entry?.builtIn ? "text-xs" : "sr-only"}>
-            {entry?.builtIn
-              ? `${dt("builtIn")}${entry.modified ? ` · ${dt("modified")}` : ""}`
-              : dt("templates")}
-          </SheetDescription>
-        </SheetHeader>
-        {active && (active.mode === "new" || entry) && (
-          <TemplateEditor
-            key={
-              active.mode === "edit"
-                ? `${active.id}:${entry?.updatedAt}`
-                : `new:${active.from?.name ?? ""}`
-            }
-            id={active.mode === "edit" ? active.id : null}
-            initial={entry ? inputOf(entry) : (active.mode === "new" && active.from) || EMPTY}
-            builtIn={!!entry?.builtIn}
-            modified={!!entry?.modified}
-            onDirty={(d) => (dirty.current = d)}
-            onDone={() => close(true)}
-            onUse={(id) => {
-              close(true);
-              onUse(id);
-            }}
-            onDuplicate={(from) => {
-              dirty.current = false;
-              onTarget({ mode: "new", from });
-            }}
-          />
-        )}
-      </SheetContent>
-    </Sheet>
+    <RecordDialog
+      open={target !== null}
+      onClose={() => close()}
+      size="xl"
+      title={entry?.name ?? dt("newTemplate")}
+    >
+      {entry?.builtIn && (
+        <p className="text-muted-foreground -mt-4 text-xs">
+          {dt("builtIn")}
+          {entry.modified ? ` · ${dt("modified")}` : ""}
+        </p>
+      )}
+      {active && (active.mode === "new" || entry) && (
+        <TemplateEditor
+          key={
+            active.mode === "edit"
+              ? `${active.id}:${entry?.updatedAt}`
+              : `new:${active.from?.name ?? ""}`
+          }
+          id={active.mode === "edit" ? active.id : null}
+          initial={entry ? inputOf(entry) : (active.mode === "new" && active.from) || EMPTY}
+          builtIn={!!entry?.builtIn}
+          modified={!!entry?.modified}
+          onDirty={(d) => (dirty.current = d)}
+          onDone={() => close(true)}
+          onUse={(id) => {
+            close(true);
+            onUse(id);
+          }}
+          onDuplicate={(from) => {
+            dirty.current = false;
+            onTarget({ mode: "new", from });
+          }}
+        />
+      )}
+    </RecordDialog>
   );
 }
