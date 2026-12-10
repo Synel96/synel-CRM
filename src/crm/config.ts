@@ -68,6 +68,15 @@ export const crmConfigSchema = z
        * márkanév kezdőbetűje a kiemelőszínnel.
        */
       showLogo: z.boolean().default(true),
+      /**
+       * Felirat-logó (ikon + márkanév egy képben) az oldalsáv tetején, a
+       * logó és a név helyett. A fájlok a public/ mappában, pl.
+       * `{ light: "/brand/wordmark-light.svg", dark: "/brand/wordmark-dark.svg" }`;
+       * a `dark` a sötét témához (ha nincs, a `light` látszik ott is).
+       */
+      wordmark: z
+        .object({ light: z.string().min(1), dark: z.string().min(1).optional() })
+        .optional(),
     }),
     locale: z.enum(["hu", "en"]).default("hu"),
     currency: z.string().length(3).default("HUF"),

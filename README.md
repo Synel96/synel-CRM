@@ -196,7 +196,18 @@ ugyfel-web     ← a weboldal (külön repó)                          → ugyfe
    A config induláskor validálódik (zod). Hibás beállításnál érthető
    hibaüzenetet kapsz (`src/crm/config.ts`).
 
-3. **Logó:** cseréld le az `assets/logo.svg`-t.
+3. **Logó:** cseréld le az `assets/logo.svg`-t (favicon, telepített ikon,
+   oldalsáv). Ha az ügyfélnek felirat-logója is van (ikon + név egy képben),
+   tedd a `public/brand/` mappába, és add meg a configban; az oldalsávban
+   ez jelenik meg a logó és a név helyett:
+
+   ```ts
+   brand: {
+     name: "Ügyfél",
+     wordmark: { light: "/brand/wordmark-light.svg", dark: "/brand/wordmark-dark.svg" },
+   },
+   ```
+
 4. **Preset:** iparági kiindulópontok a `presets/` mappában. Egy preset
    használata:
 

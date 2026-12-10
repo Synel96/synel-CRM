@@ -84,6 +84,21 @@ function NavLinks({ onNavigate }: { onNavigate?: boolean }) {
 }
 
 function Brand() {
+  const { wordmark, name } = crmConfig.brand;
+  if (wordmark) {
+    return (
+      <a href="/" aria-label={name} className="flex items-center px-1">
+        <img
+          src={wordmark.light}
+          alt={name}
+          className={cn("h-7 w-auto max-w-full", wordmark.dark && "dark:hidden")}
+        />
+        {wordmark.dark && (
+          <img src={wordmark.dark} alt={name} className="hidden h-7 w-auto max-w-full dark:block" />
+        )}
+      </a>
+    );
+  }
   return (
     <a href="/" className="flex items-center gap-2.5 px-1 text-[15px] font-semibold tracking-tight">
       {crmConfig.brand.showLogo ? (
