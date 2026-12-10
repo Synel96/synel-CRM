@@ -42,7 +42,9 @@ export function applyCoreRemove(
   const next = { ...data.addons };
   for (const a of addons) {
     if (a.onCoreRemove && next[a.id] !== undefined) {
-      next[a.id] = a.onCoreRemove(next[a.id], collection, id);
+      // Kikapcsolt bővítmény régi adata is lehet: előbb a mostani formára hozzuk.
+      const current = a.normalize ? a.normalize(next[a.id]) : next[a.id];
+      next[a.id] = a.onCoreRemove(current, collection, id);
     }
   }
   return { ...data, addons: next };

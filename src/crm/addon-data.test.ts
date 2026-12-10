@@ -81,3 +81,38 @@ describe("kikapcsolt bővítmények adatai", () => {
     expect(seedContentOptions(data, "nincs-ilyen")).toHaveLength(1);
   });
 });
+
+describe("törlés kikapcsolt bővítménnyel", () => {
+  const owner = defineAddon<{ ownerId: string | null }>({
+    id: "owner",
+    name: "Owner",
+    nav: () => [],
+    emptyData: () => ({ ownerId: null }),
+    onCoreRemove: (d, collection, id) =>
+      collection === "contacts" && d.ownerId === id ? { ownerId: null } : d,
+  });
+
+  it("a kikapcsolt bővítmény adatából is eltűnik a törölt kapcsolat", async () => {
+    const adapter = memoryAdapter();
+    const store = createCrmStore(adapter, {
+      config: crmConfig,
+      addons: [],
+      cleanupAddons: [owner],
+      seedDemoData: false,
+    });
+    await store.start();
+    const c = store.create("contacts", {
+      firstName: "Teszt",
+      lastName: "Elek",
+      email: "",
+      phone: "",
+      companyId: null,
+      tags: [],
+      notes: "",
+      custom: {},
+    } as never);
+    store.replaceAll({ ...store.getState().data, addons: { owner: { ownerId: c.id } } } as never);
+    store.remove("contacts", c.id);
+    expect(store.getState().data.addons.owner).toEqual({ ownerId: null });
+  });
+});

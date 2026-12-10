@@ -23,7 +23,8 @@ import type { CrmData } from "./types";
 
 // Függvényben, nem modulszinten: így a körkörös importok (bővítmény →
 // store → registry) nem okoznak gondot, a lista csak első használatkor épül.
-function available(): CrmAddon[] {
+/** Minden elérhető bővítmény (bekapcsolt és kikapcsolt is). */
+export function availableAddons(): CrmAddon[] {
   // A sorrend számít: a mintaadatokban a projektek a szolgáltatásokra, az
   // ajánlatok az étlapra, a vélemények a szolgáltatásokra és projektekre
   // hivatkoznak; a menüben is ebben a sorrendben jelennek meg.
@@ -55,7 +56,7 @@ let active: CrmAddon[] | null = null;
 
 export function activeAddons(): CrmAddon[] {
   if (!active) {
-    const all = available();
+    const all = availableAddons();
     const unknown = crmConfig.addons.filter((id) => !all.some((a) => a.id === id));
     if (unknown.length) {
       throw new Error(
